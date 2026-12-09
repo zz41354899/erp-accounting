@@ -215,6 +215,6 @@ async fn module_works_through_generic_interface_and_survives_switching() {
     assert_eq!(service::invoices(&ctx).await.unwrap().len(), 2);
     assert_eq!(gl(&ctx, "4601").await, y(30_750));
     // 兩個模組的資料表並存
-    let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM module_migrations WHERE module IN ('trading','services')").fetch_one(&ctx.pool).await.unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT COUNT(DISTINCT module) FROM module_migrations WHERE module IN ('trading','services')").fetch_one(&ctx.pool).await.unwrap();
     assert_eq!(n, 2);
 }

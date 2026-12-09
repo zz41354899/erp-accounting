@@ -261,7 +261,7 @@ async fn module_activation_is_idempotent_and_menu_available() {
     assert_eq!(settings::get(&ctx.pool, "industry").await.unwrap().as_deref(), Some("trading"));
     assert_eq!(TradingModule.menu().len(), 3);
     let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM module_migrations WHERE module = 'trading'").fetch_one(&ctx.pool).await.unwrap();
-    assert_eq!(n, 1);
+    assert_eq!(n, TradingModule.migrations().len() as i64, "重複啟用不會重跑 migration");
 }
 
 #[test]
