@@ -1,0 +1,17 @@
+[package]
+name = "erp-industry-construction"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "營建業模組：工程合約與預算、工程成本、估驗計價與保留款、完工比例法認列收入、虧損性合約"
+
+[dependencies]
+erp-core.workspace = true
+erp-module-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sqlx.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

@@ -39,7 +39,7 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(ledger: Ledger, token: String, port: u16, db_path: PathBuf) -> Self {
-        let modules: Vec<Arc<dyn IndustryModule>> = vec![Arc::new(erp_industry_trading::TradingModule), Arc::new(erp_industry_services::ServicesModule), Arc::new(erp_industry_restaurant::RestaurantModule), Arc::new(erp_industry_manufacturing::ManufacturingModule)];
+        let modules: Vec<Arc<dyn IndustryModule>> = vec![Arc::new(erp_industry_trading::TradingModule), Arc::new(erp_industry_services::ServicesModule), Arc::new(erp_industry_restaurant::RestaurantModule), Arc::new(erp_industry_manufacturing::ManufacturingModule), Arc::new(erp_industry_construction::ConstructionModule)];
         let arap = ArAp::new(ledger.pool().clone());
         let ctx = ModuleContext::new(ledger.pool().clone());
         Self { ledger, arap, token, port, db_path, ctx, modules: Arc::new(modules), shutdown: Default::default(), restart: Default::default() }
