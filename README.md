@@ -9,7 +9,7 @@
 crates/
   core/              會計核心：科目、傳票驗證與過帳、期間關帳、period_balances 快照（不依賴傳輸層）
   module-api/        產業模組介面：模組只產生傳票草稿，由核心過帳
-  industry-trading/  買賣業模組（M0 示範：含稅現金銷貨）
+  industry-trading/  買賣業模組（M1 示範：含稅現金銷貨）
   server/            本機網頁伺服器（binary 名稱 erp）
 web/                 Nuxt 4 SPA（ssr: false）
 ```

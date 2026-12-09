@@ -29,7 +29,11 @@ struct CashSaleDoc {
 }
 
 fn line(code: &str, debit: i64, credit: i64) -> JournalLineDraft {
-    JournalLineDraft { account_code: code.into(), debit: Money(debit), credit: Money(credit), memo: None }
+    if debit > 0 {
+        JournalLineDraft::debit(code, Money(debit))
+    } else {
+        JournalLineDraft::credit(code, Money(credit))
+    }
 }
 
 impl PostingRule for CashSale {
@@ -39,11 +43,11 @@ impl PostingRule for CashSale {
 
     fn to_journal(&self, document: &serde_json::Value) -> Result<JournalDraft, String> {
         let doc: CashSaleDoc = serde_json::from_value(document.clone()).map_err(|e| e.to_string())?;
-        let mut lines = vec![line("1111", doc.net + doc.tax, 0), line("4111", 0, doc.net)];
+        let mut lines = vec![line("1101", doc.net + doc.tax, 0), line("4101", 0, doc.net)];
         if doc.tax > 0 {
             lines.push(line("2204", 0, doc.tax));
         }
-        Ok(JournalDraft { date: doc.date, description: doc.description, source: self.code().into(), lines })
+        Ok(JournalDraft::new(doc.date, doc.description, self.code(), lines))
     }
 }
 

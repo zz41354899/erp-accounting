@@ -4,12 +4,15 @@
 //! 產業模組只能產生 [`journal::JournalDraft`]，交由 [`service::Ledger`] 驗證並過帳。
 
 pub mod arap;
+pub mod chart;
+pub mod custom_fields;
 pub mod db;
-pub mod settings;
+pub mod dimensions;
 pub mod error;
 pub mod journal;
 pub mod money;
 pub mod service;
+pub mod settings;
 
 pub use error::{CoreError, CoreResult};
 pub use money::Money;

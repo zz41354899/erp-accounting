@@ -5,13 +5,17 @@ const nav = [
   { to: '/accounts', label: '會計科目', icon: '☰' },
   { to: '/trial-balance', label: '試算表', icon: '⚖' },
   { to: '/periods', label: '期間與關帳', icon: '🔒' },
+  { to: '/audit', label: '稽核紀錄', icon: '⌕' },
+  { to: '/settings', label: '設定', icon: '⚙' },
 ]
+const company = ref('')
+onMounted(async () => { try { company.value = (await api<{ name: string }>('/company')).name } catch { /* ignore */ } })
 </script>
 
 <template>
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand">會計 ERP <span class="ver">M0</span></div>
+      <div class="brand">會計 ERP <span class="ver">M1</span><div class="company">{{ company }}</div></div>
       <nav>
         <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" class="nav-item" exact-active-class="active">
           <span class="icon">{{ n.icon }}</span>{{ n.label }}
@@ -35,6 +39,7 @@ nav { display: flex; flex-direction: column; gap: .2rem; flex: 1; }
 .nav-item:hover { background: var(--sidebar-active); color: #fff; }
 .nav-item.active { background: var(--primary); color: #fff; }
 .icon { width: 1.2rem; text-align: center; }
+.company { font-size: .8rem; font-weight: 400; color: #94a3b8; margin-top: .3rem; }
 .foot { font-size: .75rem; color: #64748b; padding: 0 .75rem; }
 .content { flex: 1; padding: 2rem 2.5rem; max-width: 1200px; }
 </style>

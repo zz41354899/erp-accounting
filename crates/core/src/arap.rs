@@ -8,10 +8,7 @@ use crate::journal::{JournalDraft, JournalLineDraft};
 use crate::service::post_in_tx;
 use crate::{CoreError, CoreResult, Money};
 
-pub const AR_ACCOUNT: &str = "1191"; // 應收帳款
-pub const AP_ACCOUNT: &str = "2171"; // 應付帳款
-pub const OUTPUT_TAX: &str = "2204"; // 銷項稅額
-pub const INPUT_TAX: &str = "1147"; // 進項稅額
+use crate::chart::role_code;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -168,35 +165,35 @@ impl ArAp {
             .await?;
         let doc_no = format!("{}-{}-{:04}", d.kind.prefix(), ym, seq);
 
+        let ar = role_code(&mut *tx, "ar").await?;
+        let ap = role_code(&mut *tx, "ap").await?;
+        let output_tax = role_code(&mut *tx, "output_tax").await?;
+        let input_tax = role_code(&mut *tx, "input_tax").await?;
         let l = |code: &str, debit: Money, credit: Money| JournalLineDraft {
             account_code: code.into(),
             debit,
             credit,
             memo: Some(doc_no.clone()),
+            dimensions: Default::default(),
         };
         let mut lines = Vec::new();
         match d.kind {
             DocKind::Receivable => {
-                lines.push(l(AR_ACCOUNT, total, Money::ZERO));
+                lines.push(l(&ar, total, Money::ZERO));
                 lines.push(l(&d.offset_account_code, Money::ZERO, d.net));
                 if d.tax.0 > 0 {
-                    lines.push(l(OUTPUT_TAX, Money::ZERO, d.tax));
+                    lines.push(l(&output_tax, Money::ZERO, d.tax));
                 }
             }
             DocKind::Payable => {
                 lines.push(l(&d.offset_account_code, d.net, Money::ZERO));
                 if d.tax.0 > 0 {
-                    lines.push(l(INPUT_TAX, d.tax, Money::ZERO));
+                    lines.push(l(&input_tax, d.tax, Money::ZERO));
                 }
-                lines.push(l(AP_ACCOUNT, Money::ZERO, total));
+                lines.push(l(&ap, Money::ZERO, total));
             }
         }
-        let draft = JournalDraft {
-            date: d.doc_date,
-            description: format!("{} {}", cp_name, d.description),
-            source: d.source.clone(),
-            lines,
-        };
+        let draft = JournalDraft::new(d.doc_date, format!("{} {}", cp_name, d.description), d.source.clone(), lines);
         let posted = post_in_tx(&mut tx, &draft).await?;
 
         sqlx::query(
@@ -257,23 +254,21 @@ impl ArAp {
             .await?
             .ok_or_else(|| CoreError::AccountNotFound(s.cash_account_code.clone()))?;
 
+        let ar = role_code(&mut *tx, "ar").await?;
+        let ap = role_code(&mut *tx, "ap").await?;
         let l = |code: &str, debit: Money, credit: Money| JournalLineDraft {
             account_code: code.into(),
             debit,
             credit,
             memo: Some(s.doc_no.clone()),
+            dimensions: Default::default(),
         };
         let (lines, label) = if kind == "receivable" {
-            (vec![l(&s.cash_account_code, s.amount, Money::ZERO), l(AR_ACCOUNT, Money::ZERO, s.amount)], "收款")
+            (vec![l(&s.cash_account_code, s.amount, Money::ZERO), l(&ar, Money::ZERO, s.amount)], "收款")
         } else {
-            (vec![l(AP_ACCOUNT, s.amount, Money::ZERO), l(&s.cash_account_code, Money::ZERO, s.amount)], "付款")
+            (vec![l(&ap, s.amount, Money::ZERO), l(&s.cash_account_code, Money::ZERO, s.amount)], "付款")
         };
-        let draft = JournalDraft {
-            date: s.settle_date,
-            description: format!("{name} {label} {}", s.doc_no),
-            source: "arap:settlement".into(),
-            lines,
-        };
+        let draft = JournalDraft::new(s.settle_date, format!("{name} {label} {}", s.doc_no), "arap:settlement", lines);
         let posted = post_in_tx(&mut tx, &draft).await?;
         sqlx::query("INSERT INTO ar_ap_settlements (document_id, settle_date, amount, account_id, entry_id) VALUES (?, ?, ?, ?, ?)")
             .bind(doc_id)
@@ -370,6 +365,7 @@ mod tests {
 
     async fn setup() -> (ArAp, Ledger) {
         let pool = open_in_memory().await.unwrap();
+        crate::chart::ensure_initialized(&pool).await.unwrap();
         let arap = ArAp::new(pool.clone());
         for (code, name, kind) in [("C001", "大安商行", "customer"), ("V001", "信義批發", "vendor")] {
             arap.create_counterparty(&Counterparty { id: 0, code: code.into(), name: name.into(), tax_id: None, kind: kind.into() })
@@ -397,35 +393,35 @@ mod tests {
     #[tokio::test]
     async fn receivable_settle_and_aging() {
         let (arap, ledger) = setup().await;
-        let d = arap.create_document(&doc(DocKind::Receivable, "C001", "2026-10-01", "2026-10-31", 100_000, "4111")).await.unwrap();
+        let d = arap.create_document(&doc(DocKind::Receivable, "C001", "2026-10-01", "2026-10-31", 100_000, "4101")).await.unwrap();
         assert_eq!(d.doc_no, "AR-202610-0001");
         assert_eq!(d.total, Money(105_000));
         let d = arap
-            .settle(&NewSettlement { doc_no: d.doc_no.clone(), settle_date: date("2026-11-05"), amount: Money(5_000), cash_account_code: "1113".into() })
+            .settle(&NewSettlement { doc_no: d.doc_no.clone(), settle_date: date("2026-11-05"), amount: Money(5_000), cash_account_code: "1103".into() })
             .await
             .unwrap();
         assert_eq!(d.open, Money(100_000));
         // 超額沖帳被擋
         assert!(matches!(
-            arap.settle(&NewSettlement { doc_no: d.doc_no.clone(), settle_date: date("2026-11-06"), amount: Money(100_001), cash_account_code: "1113".into() }).await,
+            arap.settle(&NewSettlement { doc_no: d.doc_no.clone(), settle_date: date("2026-11-06"), amount: Money(100_001), cash_account_code: "1103".into() }).await,
             Err(CoreError::OverSettlement { .. })
         ));
         let aging = arap.aging(DocKind::Receivable, date("2026-12-15")).await.unwrap();
         assert_eq!(aging[0].d31_60, Money(100_000));
         // 應收帳款科目餘額與未沖餘額一致
         let tb = ledger.trial_balance("2026-12").await.unwrap();
-        let ar = tb.iter().find(|r| r.code == AR_ACCOUNT).unwrap();
+        let ar = tb.iter().find(|r| r.code == "1171").unwrap();
         assert_eq!(ar.debit.0 - ar.credit.0, 100_000);
     }
 
     #[tokio::test]
     async fn payable_posts_input_tax() {
         let (arap, ledger) = setup().await;
-        arap.create_document(&doc(DocKind::Payable, "V001", "2026-12-01", "2026-12-31", 40_000, "1231")).await.unwrap();
+        arap.create_document(&doc(DocKind::Payable, "V001", "2026-12-01", "2026-12-31", 40_000, "1301")).await.unwrap();
         let tb = ledger.trial_balance("2026-12").await.unwrap();
         let get = |c: &str| tb.iter().find(|r| r.code == c).unwrap().clone();
-        assert_eq!(get(INPUT_TAX).debit, Money(2_000));
-        assert_eq!(get(AP_ACCOUNT).credit, Money(42_000));
+        assert_eq!(get("1414").debit, Money(2_000));
+        assert_eq!(get("2171").credit, Money(42_000));
     }
 
     #[tokio::test]
@@ -433,7 +429,7 @@ mod tests {
         let (arap, ledger) = setup().await;
         ledger.close_period("2026-10").await.unwrap();
         assert!(matches!(
-            arap.create_document(&doc(DocKind::Receivable, "C001", "2026-10-15", "2026-11-15", 1_000, "4111")).await,
+            arap.create_document(&doc(DocKind::Receivable, "C001", "2026-10-15", "2026-11-15", 1_000, "4101")).await,
             Err(CoreError::PeriodClosed(_))
         ));
     }

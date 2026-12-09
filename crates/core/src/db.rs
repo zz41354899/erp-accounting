@@ -15,6 +15,7 @@ pub async fn open(path: &Path) -> CoreResult<SqlitePool> {
         .synchronous(SqliteSynchronous::Full);
     let pool = SqlitePoolOptions::new().max_connections(4).connect_with(opts).await?;
     migrate(&pool).await?;
+    crate::chart::ensure_initialized(&pool).await?;
     Ok(pool)
 }
 
@@ -23,6 +24,7 @@ pub async fn open_in_memory() -> CoreResult<SqlitePool> {
     let opts = SqliteConnectOptions::from_str("sqlite::memory:")?.foreign_keys(true);
     let pool = SqlitePoolOptions::new().max_connections(1).connect_with(opts).await?;
     migrate(&pool).await?;
+    crate::chart::ensure_initialized(&pool).await?;
     Ok(pool)
 }
 

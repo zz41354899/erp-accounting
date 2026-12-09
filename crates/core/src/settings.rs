@@ -7,15 +7,17 @@ pub async fn get(pool: &SqlitePool, key: &str) -> CoreResult<Option<String>> {
 }
 
 pub async fn set(pool: &SqlitePool, key: &str, value: &str) -> CoreResult<()> {
+    let mut tx = pool.begin().await?;
     sqlx::query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind(key)
         .bind(value)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
-    sqlx::query("INSERT INTO audit_log (action, detail) VALUES ('settings.set', json_object('key', ?, 'value', ?))")
+    sqlx::query("INSERT INTO audit_log (action, entity, detail) VALUES ('settings.set', 'settings', json_object('key', ?, 'value', ?))")
         .bind(key)
         .bind(value)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(())
 }

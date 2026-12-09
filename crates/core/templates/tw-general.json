@@ -1,0 +1,997 @@
+{
+ "code": "tw-general",
+ "name": "台灣一般商業（依商業會計項目表編排的精簡版）",
+ "note": "科目代碼參考經濟部商業會計項目表的分類編排，並非逐條照錄；正式使用前請會計師確認。",
+ "accounts": [
+  {
+   "code": "1",
+   "name": "資產",
+   "kind": "asset",
+   "parent": null
+  },
+  {
+   "code": "11",
+   "name": "流動資產",
+   "kind": "asset",
+   "parent": "1"
+  },
+  {
+   "code": "1100",
+   "name": "現金及約當現金",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1101",
+   "name": "庫存現金",
+   "kind": "asset",
+   "parent": "1100"
+  },
+  {
+   "code": "1102",
+   "name": "零用金",
+   "kind": "asset",
+   "parent": "1100"
+  },
+  {
+   "code": "1103",
+   "name": "銀行存款",
+   "kind": "asset",
+   "parent": "1100"
+  },
+  {
+   "code": "1104",
+   "name": "在途現金",
+   "kind": "asset",
+   "parent": "1100"
+  },
+  {
+   "code": "1105",
+   "name": "約當現金",
+   "kind": "asset",
+   "parent": "1100"
+  },
+  {
+   "code": "1150",
+   "name": "應收票據",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1151",
+   "name": "應收票據",
+   "kind": "asset",
+   "parent": "1150"
+  },
+  {
+   "code": "1152",
+   "name": "備抵損失－應收票據",
+   "kind": "asset",
+   "parent": "1150",
+   "side": "credit"
+  },
+  {
+   "code": "1170",
+   "name": "應收帳款",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1171",
+   "name": "應收帳款",
+   "kind": "asset",
+   "parent": "1170"
+  },
+  {
+   "code": "1172",
+   "name": "備抵損失－應收帳款",
+   "kind": "asset",
+   "parent": "1170",
+   "side": "credit"
+  },
+  {
+   "code": "1200",
+   "name": "其他應收款",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1201",
+   "name": "應收收益",
+   "kind": "asset",
+   "parent": "1200"
+  },
+  {
+   "code": "1202",
+   "name": "應收退稅款",
+   "kind": "asset",
+   "parent": "1200"
+  },
+  {
+   "code": "1209",
+   "name": "其他應收款－其他",
+   "kind": "asset",
+   "parent": "1200"
+  },
+  {
+   "code": "1300",
+   "name": "存貨",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1301",
+   "name": "商品存貨",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1302",
+   "name": "寄銷商品",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1303",
+   "name": "在途存貨",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1311",
+   "name": "製成品",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1321",
+   "name": "在製品",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1331",
+   "name": "原料",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1341",
+   "name": "物料",
+   "kind": "asset",
+   "parent": "1300"
+  },
+  {
+   "code": "1410",
+   "name": "預付款項",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1411",
+   "name": "預付貨款",
+   "kind": "asset",
+   "parent": "1410"
+  },
+  {
+   "code": "1412",
+   "name": "預付費用",
+   "kind": "asset",
+   "parent": "1410"
+  },
+  {
+   "code": "1413",
+   "name": "用品盤存",
+   "kind": "asset",
+   "parent": "1410"
+  },
+  {
+   "code": "1414",
+   "name": "進項稅額",
+   "kind": "asset",
+   "parent": "1410"
+  },
+  {
+   "code": "1415",
+   "name": "留抵稅額",
+   "kind": "asset",
+   "parent": "1410"
+  },
+  {
+   "code": "1416",
+   "name": "預付所得稅",
+   "kind": "asset",
+   "parent": "1410"
+  },
+  {
+   "code": "1470",
+   "name": "其他流動資產",
+   "kind": "asset",
+   "parent": "11"
+  },
+  {
+   "code": "1471",
+   "name": "暫付款",
+   "kind": "asset",
+   "parent": "1470"
+  },
+  {
+   "code": "1472",
+   "name": "代付款",
+   "kind": "asset",
+   "parent": "1470"
+  },
+  {
+   "code": "15",
+   "name": "非流動資產",
+   "kind": "asset",
+   "parent": "1"
+  },
+  {
+   "code": "1600",
+   "name": "不動產、廠房及設備",
+   "kind": "asset",
+   "parent": "15"
+  },
+  {
+   "code": "1601",
+   "name": "土地",
+   "kind": "asset",
+   "parent": "1600"
+  },
+  {
+   "code": "1611",
+   "name": "房屋及建築",
+   "kind": "asset",
+   "parent": "1600"
+  },
+  {
+   "code": "1612",
+   "name": "累計折舊－房屋及建築",
+   "kind": "asset",
+   "parent": "1600",
+   "side": "credit"
+  },
+  {
+   "code": "1621",
+   "name": "機器設備",
+   "kind": "asset",
+   "parent": "1600"
+  },
+  {
+   "code": "1622",
+   "name": "累計折舊－機器設備",
+   "kind": "asset",
+   "parent": "1600",
+   "side": "credit"
+  },
+  {
+   "code": "1631",
+   "name": "運輸設備",
+   "kind": "asset",
+   "parent": "1600"
+  },
+  {
+   "code": "1632",
+   "name": "累計折舊－運輸設備",
+   "kind": "asset",
+   "parent": "1600",
+   "side": "credit"
+  },
+  {
+   "code": "1641",
+   "name": "辦公設備",
+   "kind": "asset",
+   "parent": "1600"
+  },
+  {
+   "code": "1642",
+   "name": "累計折舊－辦公設備",
+   "kind": "asset",
+   "parent": "1600",
+   "side": "credit"
+  },
+  {
+   "code": "1651",
+   "name": "租賃改良",
+   "kind": "asset",
+   "parent": "1600"
+  },
+  {
+   "code": "1652",
+   "name": "累計折舊－租賃改良",
+   "kind": "asset",
+   "parent": "1600",
+   "side": "credit"
+  },
+  {
+   "code": "1780",
+   "name": "無形資產",
+   "kind": "asset",
+   "parent": "15"
+  },
+  {
+   "code": "1781",
+   "name": "電腦軟體",
+   "kind": "asset",
+   "parent": "1780"
+  },
+  {
+   "code": "1782",
+   "name": "累計攤銷－電腦軟體",
+   "kind": "asset",
+   "parent": "1780",
+   "side": "credit"
+  },
+  {
+   "code": "1900",
+   "name": "其他非流動資產",
+   "kind": "asset",
+   "parent": "15"
+  },
+  {
+   "code": "1920",
+   "name": "存出保證金",
+   "kind": "asset",
+   "parent": "1900"
+  },
+  {
+   "code": "1990",
+   "name": "其他非流動資產－其他",
+   "kind": "asset",
+   "parent": "1900"
+  },
+  {
+   "code": "2",
+   "name": "負債",
+   "kind": "liability",
+   "parent": null
+  },
+  {
+   "code": "21",
+   "name": "流動負債",
+   "kind": "liability",
+   "parent": "2"
+  },
+  {
+   "code": "2100",
+   "name": "短期借款",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2101",
+   "name": "銀行借款",
+   "kind": "liability",
+   "parent": "2100"
+  },
+  {
+   "code": "2150",
+   "name": "應付票據",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2151",
+   "name": "應付票據",
+   "kind": "liability",
+   "parent": "2150"
+  },
+  {
+   "code": "2170",
+   "name": "應付帳款",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2171",
+   "name": "應付帳款",
+   "kind": "liability",
+   "parent": "2170"
+  },
+  {
+   "code": "2200",
+   "name": "其他應付款",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2201",
+   "name": "應付薪資",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2202",
+   "name": "應付租金",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2203",
+   "name": "應付利息",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2204",
+   "name": "銷項稅額",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2205",
+   "name": "應付營業稅",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2206",
+   "name": "應付費用",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2207",
+   "name": "應付勞健保",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2208",
+   "name": "代扣所得稅",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2209",
+   "name": "其他應付款－其他",
+   "kind": "liability",
+   "parent": "2200"
+  },
+  {
+   "code": "2230",
+   "name": "本期所得稅負債",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2231",
+   "name": "應付所得稅",
+   "kind": "liability",
+   "parent": "2230"
+  },
+  {
+   "code": "2130",
+   "name": "合約負債",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2131",
+   "name": "預收貨款",
+   "kind": "liability",
+   "parent": "2130"
+  },
+  {
+   "code": "2132",
+   "name": "預收收入",
+   "kind": "liability",
+   "parent": "2130"
+  },
+  {
+   "code": "2300",
+   "name": "其他流動負債",
+   "kind": "liability",
+   "parent": "21"
+  },
+  {
+   "code": "2301",
+   "name": "暫收款",
+   "kind": "liability",
+   "parent": "2300"
+  },
+  {
+   "code": "2302",
+   "name": "代收款",
+   "kind": "liability",
+   "parent": "2300"
+  },
+  {
+   "code": "2303",
+   "name": "股東往來",
+   "kind": "liability",
+   "parent": "2300"
+  },
+  {
+   "code": "25",
+   "name": "非流動負債",
+   "kind": "liability",
+   "parent": "2"
+  },
+  {
+   "code": "2540",
+   "name": "長期借款",
+   "kind": "liability",
+   "parent": "25"
+  },
+  {
+   "code": "2541",
+   "name": "長期銀行借款",
+   "kind": "liability",
+   "parent": "2540"
+  },
+  {
+   "code": "2640",
+   "name": "存入保證金",
+   "kind": "liability",
+   "parent": "25"
+  },
+  {
+   "code": "2645",
+   "name": "存入保證金",
+   "kind": "liability",
+   "parent": "2640"
+  },
+  {
+   "code": "3",
+   "name": "權益",
+   "kind": "equity",
+   "parent": null
+  },
+  {
+   "code": "3100",
+   "name": "資本",
+   "kind": "equity",
+   "parent": "3"
+  },
+  {
+   "code": "3101",
+   "name": "資本（股本）",
+   "kind": "equity",
+   "parent": "3100"
+  },
+  {
+   "code": "3200",
+   "name": "資本公積",
+   "kind": "equity",
+   "parent": "3"
+  },
+  {
+   "code": "3201",
+   "name": "資本公積",
+   "kind": "equity",
+   "parent": "3200"
+  },
+  {
+   "code": "3300",
+   "name": "保留盈餘",
+   "kind": "equity",
+   "parent": "3"
+  },
+  {
+   "code": "3310",
+   "name": "法定盈餘公積",
+   "kind": "equity",
+   "parent": "3300"
+  },
+  {
+   "code": "3320",
+   "name": "特別盈餘公積",
+   "kind": "equity",
+   "parent": "3300"
+  },
+  {
+   "code": "3350",
+   "name": "累積盈虧",
+   "kind": "equity",
+   "parent": "3300"
+  },
+  {
+   "code": "3353",
+   "name": "本期損益",
+   "kind": "equity",
+   "parent": "3300"
+  },
+  {
+   "code": "3500",
+   "name": "業主往來",
+   "kind": "equity",
+   "parent": "3"
+  },
+  {
+   "code": "3501",
+   "name": "業主往來",
+   "kind": "equity",
+   "parent": "3500"
+  },
+  {
+   "code": "4",
+   "name": "營業收入",
+   "kind": "revenue",
+   "parent": null
+  },
+  {
+   "code": "4100",
+   "name": "銷貨收入",
+   "kind": "revenue",
+   "parent": "4"
+  },
+  {
+   "code": "4101",
+   "name": "銷貨收入",
+   "kind": "revenue",
+   "parent": "4100"
+  },
+  {
+   "code": "4102",
+   "name": "銷貨退回",
+   "kind": "revenue",
+   "parent": "4100",
+   "side": "debit"
+  },
+  {
+   "code": "4103",
+   "name": "銷貨折讓",
+   "kind": "revenue",
+   "parent": "4100",
+   "side": "debit"
+  },
+  {
+   "code": "4600",
+   "name": "勞務收入",
+   "kind": "revenue",
+   "parent": "4"
+  },
+  {
+   "code": "4601",
+   "name": "勞務收入",
+   "kind": "revenue",
+   "parent": "4600"
+  },
+  {
+   "code": "4800",
+   "name": "其他營業收入",
+   "kind": "revenue",
+   "parent": "4"
+  },
+  {
+   "code": "4801",
+   "name": "其他營業收入",
+   "kind": "revenue",
+   "parent": "4800"
+  },
+  {
+   "code": "5",
+   "name": "營業成本",
+   "kind": "expense",
+   "parent": null
+  },
+  {
+   "code": "5100",
+   "name": "銷貨成本",
+   "kind": "expense",
+   "parent": "5"
+  },
+  {
+   "code": "5101",
+   "name": "銷貨成本",
+   "kind": "expense",
+   "parent": "5100"
+  },
+  {
+   "code": "5102",
+   "name": "進貨",
+   "kind": "expense",
+   "parent": "5100"
+  },
+  {
+   "code": "5103",
+   "name": "進貨退出",
+   "kind": "expense",
+   "parent": "5100",
+   "side": "credit"
+  },
+  {
+   "code": "5104",
+   "name": "進貨折讓",
+   "kind": "expense",
+   "parent": "5100",
+   "side": "credit"
+  },
+  {
+   "code": "5105",
+   "name": "存貨盤損（盈）",
+   "kind": "expense",
+   "parent": "5100"
+  },
+  {
+   "code": "5600",
+   "name": "勞務成本",
+   "kind": "expense",
+   "parent": "5"
+  },
+  {
+   "code": "5601",
+   "name": "勞務成本",
+   "kind": "expense",
+   "parent": "5600"
+  },
+  {
+   "code": "6",
+   "name": "營業費用",
+   "kind": "expense",
+   "parent": null
+  },
+  {
+   "code": "6100",
+   "name": "營業費用",
+   "kind": "expense",
+   "parent": "6"
+  },
+  {
+   "code": "6101",
+   "name": "薪資支出",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6102",
+   "name": "租金支出",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6103",
+   "name": "文具用品",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6104",
+   "name": "旅費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6105",
+   "name": "運費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6106",
+   "name": "郵電費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6107",
+   "name": "修繕費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6108",
+   "name": "廣告費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6109",
+   "name": "水電瓦斯費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6110",
+   "name": "保險費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6111",
+   "name": "交際費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6112",
+   "name": "捐贈",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6113",
+   "name": "稅捐",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6114",
+   "name": "呆帳損失",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6115",
+   "name": "折舊",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6116",
+   "name": "各項攤銷",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6117",
+   "name": "伙食費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6118",
+   "name": "職工福利",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6119",
+   "name": "佣金支出",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6120",
+   "name": "訓練費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6121",
+   "name": "勞務費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6122",
+   "name": "書報雜誌",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6123",
+   "name": "雜項購置",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6124",
+   "name": "手續費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6125",
+   "name": "軟體及雲端服務費",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "6199",
+   "name": "其他費用",
+   "kind": "expense",
+   "parent": "6100"
+  },
+  {
+   "code": "7",
+   "name": "營業外收入及支出",
+   "kind": "revenue",
+   "parent": null
+  },
+  {
+   "code": "7100",
+   "name": "營業外收入",
+   "kind": "revenue",
+   "parent": "7"
+  },
+  {
+   "code": "7101",
+   "name": "利息收入",
+   "kind": "revenue",
+   "parent": "7100"
+  },
+  {
+   "code": "7102",
+   "name": "租金收入",
+   "kind": "revenue",
+   "parent": "7100"
+  },
+  {
+   "code": "7103",
+   "name": "兌換利益",
+   "kind": "revenue",
+   "parent": "7100"
+  },
+  {
+   "code": "7104",
+   "name": "處分資產利益",
+   "kind": "revenue",
+   "parent": "7100"
+  },
+  {
+   "code": "7199",
+   "name": "其他收入",
+   "kind": "revenue",
+   "parent": "7100"
+  },
+  {
+   "code": "7500",
+   "name": "營業外支出",
+   "kind": "expense",
+   "parent": "7"
+  },
+  {
+   "code": "7501",
+   "name": "利息費用",
+   "kind": "expense",
+   "parent": "7500"
+  },
+  {
+   "code": "7502",
+   "name": "兌換損失",
+   "kind": "expense",
+   "parent": "7500"
+  },
+  {
+   "code": "7503",
+   "name": "處分資產損失",
+   "kind": "expense",
+   "parent": "7500"
+  },
+  {
+   "code": "7599",
+   "name": "其他損失",
+   "kind": "expense",
+   "parent": "7500"
+  },
+  {
+   "code": "8",
+   "name": "所得稅費用",
+   "kind": "expense",
+   "parent": null
+  },
+  {
+   "code": "8100",
+   "name": "所得稅費用",
+   "kind": "expense",
+   "parent": "8"
+  },
+  {
+   "code": "8101",
+   "name": "所得稅費用",
+   "kind": "expense",
+   "parent": "8100"
+  }
+ ],
+ "roles": {
+  "cash": "1101",
+  "bank": "1103",
+  "ar": "1171",
+  "ap": "2171",
+  "output_tax": "2204",
+  "input_tax": "1414",
+  "vat_payable": "2205",
+  "inventory": "1301",
+  "cogs": "5101",
+  "sales_revenue": "4101",
+  "sales_return": "4102",
+  "sales_allowance": "4103",
+  "service_revenue": "4601",
+  "service_cost": "5601",
+  "retained_earnings": "3350",
+  "current_year_profit": "3353"
+ }
+}

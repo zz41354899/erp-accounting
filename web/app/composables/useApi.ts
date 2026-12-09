@@ -28,7 +28,15 @@ export function toMinor(major: string | number): number {
   return Math.round(Number(major) * MINOR_UNIT_SCALE)
 }
 
-export interface Account { id: number; code: string; name: string; kind: string; parent_id: number | null; is_postable: boolean }
-export interface EntrySummary { id: number; entry_no: string; entry_date: string; description: string; source: string; amount: number }
+export interface Account { id: number; code: string; name: string; kind: string; normal_side: string; parent_id: number | null; is_postable: boolean; is_active: boolean; extra: Record<string, unknown> }
+export interface EntrySummary { id: number; status: 'draft' | 'posted'; entry_no: string | null; entry_date: string; description: string; source: string; reverses_id: number | null; reversed_by: number | null; amount: number }
+export interface EntryLine { line_no: number; account_code: string; account_name: string; debit: number; credit: number; memo: string | null; dimensions: Record<string, string> }
+export interface EntryDetail extends EntrySummary { extra: Record<string, unknown>; posted_at: string | null; lines: EntryLine[] }
 export interface TrialBalanceRow { code: string; name: string; kind: string; debit: number; credit: number }
 export interface Period { period: string; status: 'open' | 'closed'; closed_at: string | null }
+export interface DimensionType { id: number; code: string; name: string }
+export interface DimensionValue { id: number; type_code: string; code: string; name: string; is_active: boolean }
+export interface FieldDef { id: number; entity: string; key: string; label: string; field_type: 'text' | 'number' | 'date' | 'bool' | 'select'; required: boolean; options: string[] }
+
+export const kindLabel: Record<string, string> = { asset: '資產', liability: '負債', equity: '權益', revenue: '收入', expense: '費用' }
+export const today = () => new Date().toLocaleDateString('sv-SE')

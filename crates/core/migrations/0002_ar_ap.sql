@@ -46,4 +46,14 @@ BEGIN SELECT RAISE(ABORT, 'settlement is immutable'); END;
 CREATE TRIGGER ar_ap_settlements_no_delete BEFORE DELETE ON ar_ap_settlements
 BEGIN SELECT RAISE(ABORT, 'settlement cannot be deleted'); END;
 
-INSERT INTO settings (key, value) VALUES ('company_name', '我的公司'), ('company_tax_id', ''), ('industry', 'trading');
+
+CREATE TRIGGER ar_ap_documents_audit AFTER INSERT ON ar_ap_documents
+BEGIN
+    INSERT INTO audit_log (action, entity, entity_id, detail)
+    VALUES ('document.create', 'ar_ap_document', NEW.id, json_object('doc_no', NEW.doc_no, 'kind', NEW.kind, 'total', NEW.total));
+END;
+CREATE TRIGGER ar_ap_settlements_audit AFTER INSERT ON ar_ap_settlements
+BEGIN
+    INSERT INTO audit_log (action, entity, entity_id, detail)
+    VALUES ('document.settle', 'ar_ap_document', NEW.document_id, json_object('amount', NEW.amount, 'date', NEW.settle_date));
+END;

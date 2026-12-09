@@ -40,3 +40,6 @@ input, select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--bo
 .ok { color: var(--success); margin: .5rem 0; }
 .row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 .muted { color: var(--muted); }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--primary-soft); }
+.btn.sm { padding: .2rem .6rem; font-size: .82rem; }
