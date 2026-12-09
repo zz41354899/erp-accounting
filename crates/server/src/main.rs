@@ -30,7 +30,14 @@ async fn main() -> anyhow::Result<()> {
     let addr = listener.local_addr()?;
 
     let token = security::new_token();
-    let app = api::router(api::AppState::new(ledger, token.clone(), addr.port(), db_path.clone()));
+    let state = api::AppState::new(ledger, token.clone(), addr.port(), db_path.clone());
+    // 目前啟用的產業模組：執行新版本的模組 migration
+    if let Some(active) = erp_core::settings::get(state.ledger.pool(), "industry").await?.filter(|s| !s.is_empty()) {
+        if let Some(m) = state.modules.iter().find(|m| m.info().code == active) {
+            erp_module_api::activate(&state.ctx, m.as_ref()).await.map_err(|e| anyhow::anyhow!(e.message))?;
+        }
+    }
+    let app = api::router(state);
 
     let url = format!("http://127.0.0.1:{}/?token={}", addr.port(), token);
     println!("ERP 已啟動：{url}");

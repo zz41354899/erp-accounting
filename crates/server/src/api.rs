@@ -12,7 +12,7 @@ use erp_core::custom_fields::{self, FieldDef};
 use erp_core::journal::JournalDraft;
 use erp_core::service::{EntryFilter, Ledger};
 use erp_core::{dimensions, settings, CoreError};
-use erp_module_api::{IndustryModule, ModuleInfo};
+use erp_module_api::{ErrorKind, IndustryModule, ModuleContext, ModuleError, Output};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -30,14 +30,16 @@ pub struct AppState {
     pub token: String,
     pub port: u16,
     pub db_path: PathBuf,
-    pub modules: Arc<Vec<Box<dyn IndustryModule>>>,
+    pub ctx: ModuleContext,
+    pub modules: Arc<Vec<Arc<dyn IndustryModule>>>,
 }
 
 impl AppState {
     pub fn new(ledger: Ledger, token: String, port: u16, db_path: PathBuf) -> Self {
-        let modules: Vec<Box<dyn IndustryModule>> = vec![Box::new(erp_industry_trading::TradingModule)];
+        let modules: Vec<Arc<dyn IndustryModule>> = vec![Arc::new(erp_industry_trading::TradingModule)];
         let arap = ArAp::new(ledger.pool().clone());
-        Self { ledger, arap, token, port, db_path, modules: Arc::new(modules) }
+        let ctx = ModuleContext::new(ledger.pool().clone());
+        Self { ledger, arap, token, port, db_path, ctx, modules: Arc::new(modules) }
     }
 }
 
@@ -74,7 +76,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/documents/{doc_no}/settle", post(settle))
         .route("/api/aging", get(aging))
         .route("/api/modules", get(modules))
-        .route("/api/modules/{module}/rules/{rule}/post", post(post_by_rule))
+        .route("/api/modules/{module}/activate", post(activate_module))
+        .route("/api/m/{module}/{command}", get(module_query).post(module_command))
         .fallback(spa::serve)
         .layer(middleware::from_fn_with_state(state.clone(), security::guard))
         .with_state(state)
@@ -118,6 +121,7 @@ async fn company(State(s): State<AppState>) -> ApiResult<Value> {
         "name": settings::get(p, "company_name").await?.unwrap_or_default(),
         "tax_id": settings::get(p, "company_tax_id").await?.unwrap_or_default(),
         "industry": settings::get(p, "industry").await?.unwrap_or_default(),
+        "tax_registration_no": settings::get(p, "tax_registration_no").await?.unwrap_or_default(),
     })))
 }
 
@@ -125,11 +129,22 @@ async fn company(State(s): State<AppState>) -> ApiResult<Value> {
 struct CompanyIn {
     name: String,
     tax_id: String,
+    #[serde(default)]
+    tax_registration_no: String,
 }
 
 async fn set_company(State(s): State<AppState>, Json(c): Json<CompanyIn>) -> ApiResult<Value> {
     settings::set(s.ledger.pool(), "company_name", c.name.trim()).await?;
-    settings::set(s.ledger.pool(), "company_tax_id", c.tax_id.trim()).await?;
+    let tax_id = c.tax_id.trim();
+    if !tax_id.is_empty() && !arap::valid_tax_id(tax_id) {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "統一編號格式或檢查碼不正確".into()));
+    }
+    let reg = c.tax_registration_no.trim();
+    if !reg.is_empty() && (reg.len() != 9 || !reg.bytes().all(|b| b.is_ascii_digit())) {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "稅籍編號應為 9 位數字".into()));
+    }
+    settings::set(s.ledger.pool(), "company_tax_id", tax_id).await?;
+    settings::set(s.ledger.pool(), "tax_registration_no", reg).await?;
     ok()
 }
 
@@ -439,21 +454,80 @@ async fn aging(State(s): State<AppState>, Query(q): Query<AgingQuery>) -> ApiRes
 
 // ---------- 模組 ----------
 
-async fn modules(State(s): State<AppState>) -> Json<Vec<ModuleInfo>> {
-    Json(s.modules.iter().map(|m| m.info()).collect())
+impl From<ModuleError> for ApiError {
+    fn from(e: ModuleError) -> Self {
+        let status = match e.kind {
+            ErrorKind::NotFound => StatusCode::NOT_FOUND,
+            ErrorKind::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+            ErrorKind::Conflict => StatusCode::CONFLICT,
+            ErrorKind::Internal => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError(status, e.message)
+    }
 }
 
-async fn post_by_rule(
+async fn modules(State(s): State<AppState>) -> ApiResult<Vec<Value>> {
+    let active = settings::get(s.ledger.pool(), "industry").await?.unwrap_or_default();
+    Ok(Json(
+        s.modules
+            .iter()
+            .map(|m| json!({"info": m.info(), "menu": m.menu(), "active": m.info().code == active}))
+            .collect(),
+    ))
+}
+
+fn find_module(s: &AppState, code: &str) -> Result<Arc<dyn IndustryModule>, ApiError> {
+    s.modules
+        .iter()
+        .find(|m| m.info().code == code)
+        .cloned()
+        .ok_or_else(|| ApiError(StatusCode::NOT_FOUND, format!("找不到模組 {code}")))
+}
+
+async fn activate_module(State(s): State<AppState>, Path(code): Path<String>) -> ApiResult<Value> {
+    let m = find_module(&s, &code)?;
+    erp_module_api::activate(&s.ctx, m.as_ref()).await?;
+    ok()
+}
+
+fn module_response(out: Output) -> Response {
+    match out {
+        Output::Json(v) => Json(v).into_response(),
+        Output::File { filename, content_type, bytes } => (
+            [
+                (header::CONTENT_TYPE, content_type.to_string()),
+                (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\"")),
+            ],
+            bytes,
+        )
+            .into_response(),
+    }
+}
+
+async fn run_module(s: &AppState, module: &str, command: &str, input: Value) -> Result<Response, ApiError> {
+    let active = settings::get(s.ledger.pool(), "industry").await?.unwrap_or_default();
+    if active != module {
+        return Err(ApiError(StatusCode::CONFLICT, format!("目前未啟用模組 {module}")));
+    }
+    let m = find_module(s, module)?;
+    Ok(module_response(m.handle(&s.ctx, command, input).await?))
+}
+
+async fn module_query(
     State(s): State<AppState>,
-    Path((module, rule)): Path<(String, String)>,
-    Json(doc): Json<Value>,
-) -> ApiResult<erp_core::service::PostedEntry> {
-    let not_found = || ApiError(StatusCode::NOT_FOUND, format!("找不到過帳規則 {module}:{rule}"));
-    let m = s.modules.iter().find(|m| m.info().code == module).ok_or_else(not_found)?;
-    let full = format!("{module}:{rule}");
-    let r = m.posting_rules().into_iter().find(|r| r.code() == full).ok_or_else(not_found)?;
-    let draft = r.to_journal(&doc).map_err(|e| ApiError(StatusCode::UNPROCESSABLE_ENTITY, e))?;
-    Ok(Json(s.ledger.post(&draft).await?))
+    Path((module, command)): Path<(String, String)>,
+    Query(q): Query<std::collections::BTreeMap<String, String>>,
+) -> Result<Response, ApiError> {
+    let input = Value::Object(q.into_iter().map(|(k, v)| (k, Value::String(v))).collect());
+    run_module(&s, &module, &command, input).await
+}
+
+async fn module_command(
+    State(s): State<AppState>,
+    Path((module, command)): Path<(String, String)>,
+    Json(input): Json<Value>,
+) -> Result<Response, ApiError> {
+    run_module(&s, &module, &command, input).await
 }
 
 #[cfg(test)]
@@ -503,4 +577,11 @@ mod tests {
         let res = app().await.oneshot(req("/api/accounts", "127.0.0.1:4000", Some("secret"))).await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
     }
+}
+
+/// 編譯期檢查：模組啟用流程的 future 必須是 Send，才能放進 axum handler。
+#[allow(dead_code)]
+fn _send_check(s: AppState, m: Arc<dyn IndustryModule>) {
+    fn is_send<T: Send>(_: T) {}
+    is_send(async move { erp_module_api::activate(&s.ctx, m.as_ref()).await });
 }

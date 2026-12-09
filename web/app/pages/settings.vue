@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const company = reactive({ name: '', tax_id: '', industry: '' })
+const company = reactive({ name: '', tax_id: '', industry: '', tax_registration_no: '' })
+const { modules, refreshModules } = useModules()
+const switching = ref('')
 const dimTypes = ref<DimensionType[]>([])
 const dimValues = ref<DimensionValue[]>([])
 const fields = ref<FieldDef[]>([])
@@ -33,6 +35,9 @@ async function run(fn: () => Promise<unknown>, ok: string) {
   error.value = ''; message.value = ''
   try { await fn(); message.value = ok; await load() } catch (e) { error.value = (e as Error).message }
 }
+async function activate(code: string) {
+  await run(async () => { await api(`/modules/${code}/activate`, { method: 'POST' }); await refreshModules(); switching.value = '' }, '已切換產業模組')
+}
 const saveCompany = () => run(() => api('/company', { method: 'PUT', body: company }), '公司資料已儲存')
 const addType = () => run(async () => { await api('/dimensions', { method: 'POST', body: newType }); newType.code = ''; newType.name = '' }, '已新增維度')
 const addValue = () => run(async () => {
@@ -43,7 +48,7 @@ const addField = () => run(async () => {
   await api('/custom-fields', { method: 'POST', body: { ...newField, options: newField.options.split(/[,，]/).map(s => s.trim()).filter(Boolean) } })
   newField.key = ''; newField.label = ''; newField.options = ''
 }, '已新增自訂欄位')
-onMounted(() => load().catch(e => (error.value = e.message)))
+onMounted(() => { refreshModules(); load().catch(e => (error.value = e.message)) })
 </script>
 
 <template>
@@ -56,8 +61,25 @@ onMounted(() => load().catch(e => (error.value = e.message)))
       <div class="row" style="margin-top: .75rem">
         <input v-model="company.name" placeholder="公司名稱">
         <input v-model="company.tax_id" placeholder="統一編號" maxlength="8" style="width: 120px">
+        <input v-model="company.tax_registration_no" placeholder="稅籍編號（9 碼）" maxlength="9" style="width: 150px">
         <button class="btn" @click="saveCompany">儲存</button>
       </div>
+    </div>
+
+    <div class="card" style="margin-top: 1.25rem">
+      <strong>產業模組</strong>
+      <p class="muted" style="font-size: .85rem">選擇公司的產業後，側欄會出現該產業的功能。切換模組不會刪除資料，切回來即可繼續使用。</p>
+      <table>
+        <tbody>
+          <tr v-for="m in modules" :key="m.info.code">
+            <td><strong>{{ m.info.name }}</strong></td><td class="muted">{{ m.info.description }}</td><td>v{{ m.info.version }}</td>
+            <td>
+              <span v-if="m.active" class="badge">使用中</span>
+              <button v-else class="btn ghost sm" @click="activate(m.info.code)">切換到此模組</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <div class="card" style="margin-top: 1.25rem">
