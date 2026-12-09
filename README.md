@@ -48,6 +48,7 @@ web/                 Nuxt 4 SPA（ssr: false）
   期初應收應付的帳齡照原到期日計算，已逾期的帳款在帳齡表會直接落在逾期區間（`crates/core/tests/opening.rs`、`crates/industry-trading/tests/opening.rs`）。
 - 多帳本（多公司）：點側欄左下角的公司名稱可以看到所有帳本、切換或建立新公司的空白帳本。
   每家公司是資料夾裡一個獨立的 `.db` 檔，切換時伺服器自動重新啟動；目前使用哪一本記在同資料夾的 `active-book` 檔。
+  不在使用中的帳本可以刪除（輸入公司名稱確認），檔案會搬到同資料夾的 `deleted-books/`，不會真的刪掉。
 - 營業稅 401：買賣業、服務業、製造業、營建業都有「營業稅 401」頁面，共用 `erp_module_api::vat401` 產生申報彙總與媒體檔，
   服務業的請款發票、營建業的估驗發票都會列入。
 
@@ -82,6 +83,16 @@ web/                 Nuxt 4 SPA（ssr: false）
 ## 建置與執行
 
 最簡單的方式：在 Finder 雙擊專案資料夾裡的 `啟動衡帳.command`。第一次會自動建置網頁介面並編譯（幾分鐘），之後幾秒就啟動。
+
+Windows：解壓 `衡帳-Windows.zip`，雙擊 `啟動衡帳.bat`（或直接雙擊 `HengLedger.exe`），不需要安裝 Rust 或 Node.js。
+資料存在 `%APPDATA%\erp-accounting\`。要自己從原始碼編譯，雙擊專案裡的 `啟動衡帳-Windows.bat`（需要 Rust 與 Node.js）。
+
+Windows 版可在 Linux 交叉編譯：
+
+```bash
+rustup target add x86_64-pc-windows-gnu   # 另需 mingw-w64
+CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc cargo build --release --target x86_64-pc-windows-gnu -p erp-server
+```
 
 手動方式：
 

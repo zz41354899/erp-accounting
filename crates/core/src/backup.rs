@@ -5,8 +5,8 @@
 //! 下次啟動時才換上，原本的資料庫會另存一份，不會被覆蓋。
 
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 
+use sqlx::Connection;
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{ConnectOptions, SqlitePool};
 
@@ -26,7 +26,7 @@ pub async fn backup_to(pool: &SqlitePool, dest: &Path) -> CoreResult<()> {
 
 /// 檢查檔案是不是完整、可用的本系統資料庫。回傳傳票數量。
 pub async fn validate(path: &Path) -> CoreResult<i64> {
-    let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
+    let mut conn = SqliteConnectOptions::new().filename(path)
         .read_only(true)
         .connect()
         .await
@@ -51,7 +51,10 @@ pub async fn validate(path: &Path) -> CoreResult<i64> {
     if max_version > ours {
         return Err(CoreError::Invalid("備份檔來自較新版本的程式，請先更新程式".into()));
     }
-    Ok(sqlx::query_scalar("SELECT COUNT(*) FROM journal_entries").fetch_one(&mut conn).await?)
+    let n = sqlx::query_scalar("SELECT COUNT(*) FROM journal_entries").fetch_one(&mut conn).await?;
+    // Windows 上檔案開著就不能搬移或改名，所以明確關閉連線
+    let _ = conn.close().await;
+    Ok(n)
 }
 
 pub fn pending_path(db: &Path) -> PathBuf {

@@ -6,3 +6,5 @@ web/.nuxt
 web/.output
 web/dist
 /.sync
+/dist
+/erp.exe

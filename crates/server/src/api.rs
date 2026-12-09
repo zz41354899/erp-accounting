@@ -73,6 +73,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/books", get(books))
         .route("/api/books/new", post(new_book))
         .route("/api/books/switch", post(switch_book))
+        .route("/api/books/delete", post(delete_book))
         .route("/api/opening", get(opening_status))
         .route("/api/opening/cutoff", post(opening_cutoff))
         .route("/api/opening/items", get(opening_items).post(opening_add_item))
@@ -405,6 +406,18 @@ async fn switch_book(State(s): State<AppState>, Json(b): Json<SwitchIn>) -> ApiR
     erp_core::books::switch_to(&s.db_path, &b.file).await?;
     restart_soon(&s);
     Ok(Json(json!({"message": "正在切換帳本，衡帳會重新啟動並開啟新視窗。"})))
+}
+
+#[derive(Deserialize)]
+struct DeleteBookIn {
+    file: String,
+    confirm: String,
+}
+
+/// 刪除不在使用中的帳本：檔案搬到資料夾裡的 deleted-books，不會真的刪掉。
+async fn delete_book(State(s): State<AppState>, Json(b): Json<DeleteBookIn>) -> ApiResult<Value> {
+    let dest = erp_core::books::remove(&s.db_path, &b.file, &b.confirm).await?;
+    Ok(Json(json!({"moved_to": dest.display().to_string(), "message": format!("帳本已移到 {}，需要時可以把檔案搬回原資料夾復原。", dest.display())})))
 }
 
 async fn opening_status(State(s): State<AppState>) -> ApiResult<erp_core::opening::OpeningStatus> {

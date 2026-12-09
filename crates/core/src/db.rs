@@ -8,7 +8,7 @@ use crate::CoreResult;
 
 /// 開啟（必要時建立）SQLite 檔案並執行 migration。
 pub async fn open(path: &Path) -> CoreResult<SqlitePool> {
-    let opts = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
+    let opts = SqliteConnectOptions::new().filename(path)
         .create_if_missing(true)
         .foreign_keys(true)
         .journal_mode(SqliteJournalMode::Wal)

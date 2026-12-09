@@ -19,10 +19,20 @@ async fn main() -> anyhow::Result<()> {
     // 多帳本：資料夾裡的 active-book 指定要開啟哪一本
     let db_path = erp_core::books::active_path(&db_path()?);
     tracing::info!("資料庫：{}", db_path.display());
-    if let Some(saved) = erp_core::backup::apply_pending(&db_path)? {
+    // 重新啟動時舊的程式可能還沒放開檔案（Windows 會鎖住開著的檔案），失敗就稍等重試
+    let mut applied = erp_core::backup::apply_pending(&db_path);
+    for _ in 0..20 {
+        if applied.is_ok() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        applied = erp_core::backup::apply_pending(&db_path);
+    }
+    if let Some(saved) = applied? {
         println!("已換上新的帳本（或備份），原本的資料庫另存為 {}", saved.display());
     }
     let pool = erp_core::db::open(&db_path).await?;
+    let pool_handle = pool.clone();
     let ledger = Ledger::new(pool);
 
     let port: u16 = std::env::var("ERP_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(0);
@@ -59,6 +69,8 @@ async fn main() -> anyhow::Result<()> {
         })
         .await?;
     // 建立新帳本後自動重新啟動：用同樣的參數與環境變數再執行一次自己
+    // 先關閉資料庫連線再啟動新的程式，Windows 才能搬移或替換檔案
+    pool_handle.close().await;
     if restart.load(std::sync::atomic::Ordering::SeqCst) {
         let exe = std::env::current_exe()?;
         std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn()?;
