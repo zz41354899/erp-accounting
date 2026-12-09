@@ -1,0 +1,7 @@
+/target
+*.db
+*.db-*
+web/node_modules
+web/.nuxt
+web/.output
+web/dist

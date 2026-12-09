@@ -1,0 +1,31 @@
+[package]
+name = "erp-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "本機網頁版：axum 只綁 127.0.0.1 並內嵌 Nuxt SPA"
+
+[[bin]]
+name = "erp"
+path = "src/main.rs"
+
+[dependencies]
+erp-core.workspace = true
+erp-module-api.workspace = true
+erp-industry-trading.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+axum = "0.8"
+rust-embed = "8"
+mime_guess = "2"
+rand = "0.9"
+webbrowser = "1"
+dirs = "6"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

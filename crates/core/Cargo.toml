@@ -1,0 +1,15 @@
+[package]
+name = "erp-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "會計核心：科目、傳票、過帳、期間關帳（與傳輸層無關）"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+sqlx.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

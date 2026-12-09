@@ -1,0 +1,54 @@
+use std::net::{Ipv4Addr, SocketAddr};
+use std::path::PathBuf;
+
+use anyhow::Context;
+use erp_core::service::Ledger;
+use tracing_subscriber::EnvFilter;
+
+mod api;
+mod security;
+mod spa;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .init();
+
+    let db_path = db_path()?;
+    tracing::info!("資料庫：{}", db_path.display());
+    let pool = erp_core::db::open(&db_path).await?;
+    let ledger = Ledger::new(pool);
+
+    let port: u16 = std::env::var("ERP_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(0);
+    // 只綁定 loopback，區網其他機器連不到。
+    let listener = tokio::net::TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port))).await?;
+    let addr = listener.local_addr()?;
+
+    let token = security::new_token();
+    let app = api::router(api::AppState::new(ledger, token.clone(), addr.port()));
+
+    let url = format!("http://127.0.0.1:{}/?token={}", addr.port(), token);
+    println!("ERP 已啟動：{url}");
+    if std::env::var_os("ERP_NO_BROWSER").is_none() {
+        if let Err(e) = webbrowser::open(&url) {
+            tracing::warn!("無法自動開啟瀏覽器：{e}，請手動開啟上方網址");
+        }
+    }
+
+    axum::serve(listener, app)
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}
+
+fn db_path() -> anyhow::Result<PathBuf> {
+    if let Some(p) = std::env::var_os("ERP_DB") {
+        return Ok(PathBuf::from(p));
+    }
+    let dir = dirs::data_dir().context("找不到使用者資料夾，請設定 ERP_DB")?.join("erp-accounting");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir.join("ledger.db"))
+}

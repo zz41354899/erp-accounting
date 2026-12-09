@@ -1,0 +1,11 @@
+[package]
+name = "erp-module-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "產業模組介面：模組只產生傳票草稿，由核心過帳"
+
+[dependencies]
+erp-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
