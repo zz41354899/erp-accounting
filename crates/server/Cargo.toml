@@ -15,6 +15,7 @@ erp-module-api.workspace = true
 erp-industry-trading.workspace = true
 erp-industry-services.workspace = true
 erp-industry-restaurant.workspace = true
+erp-industry-manufacturing.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 sqlx.workspace = true

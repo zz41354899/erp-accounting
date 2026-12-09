@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/module-api", "crates/industry-trading", "crates/industry-services", "crates/industry-restaurant", "crates/server"]
+members = ["crates/core", "crates/module-api", "crates/industry-trading", "crates/industry-services", "crates/industry-restaurant", "crates/industry-manufacturing", "crates/server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ erp-module-api = { path = "crates/module-api" }
 erp-industry-trading = { path = "crates/industry-trading" }
 erp-industry-services = { path = "crates/industry-services" }
 erp-industry-restaurant = { path = "crates/industry-restaurant" }
+erp-industry-manufacturing = { path = "crates/industry-manufacturing" }
 anyhow = "1"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }

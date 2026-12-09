@@ -1,0 +1,17 @@
+[package]
+name = "erp-industry-manufacturing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "製造業模組：料件與 BOM、原料進貨、工單領料報工完工、分批成本、製造費用分攤、銷貨與營業稅"
+
+[dependencies]
+erp-core.workspace = true
+erp-module-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sqlx.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

@@ -21,9 +21,9 @@ const step = ref(1)
 const error = ref('')
 const message = ref('')
 // 有庫存明細的產業模組（買賣業：商品；餐飲業：食材），共用 products、products.create、opening.stock 指令
-const stockModule = computed(() => (['trading', 'restaurant'].includes(active.value?.info.code ?? '') ? active.value!.info.code : ''))
+const stockModule = computed(() => (['trading', 'restaurant', 'manufacturing'].includes(active.value?.info.code ?? '') ? active.value!.info.code : ''))
 const isTrading = computed(() => !!stockModule.value)
-const itemLabel = computed(() => (stockModule.value === 'restaurant' ? '食材' : '商品'))
+const itemLabel = computed(() => ({ restaurant: '食材', manufacturing: '料件' } as Record<string, string>)[stockModule.value] ?? '商品')
 const locked = computed(() => !!status.value?.done)
 
 const steps = computed(() => [
@@ -275,9 +275,9 @@ onMounted(() => load().catch(e => (error.value = e.message)))
         <!-- 4 商品 -->
         <template v-else-if="step === 4">
           <strong>{{ itemLabel }}</strong>
-          <p class="muted">先建立{{ itemLabel }}，下一步才能輸入期初庫存。{{ stockModule === 'restaurant' ? '菜單與食譜可以之後在「菜單與食譜」頁設定。' : '' }}</p>
+          <p class="muted">先建立{{ itemLabel }}，下一步才能輸入期初庫存。{{ stockModule === 'restaurant' ? '菜單與食譜可以之後在「菜單與食譜」頁設定。' : stockModule === 'manufacturing' ? '這裡新增的料件預設為原料；製成品與物料清單請到「料件與 BOM」頁設定。' : '' }}</p>
           <ImportBox :columns="productCols" template="商品範本" :import-row="importProduct" @done="load" />
-          <div class="actions"><NuxtLink :to="stockModule === 'restaurant' ? '/m/restaurant/ingredients' : '/m/trading/products'" class="btn ghost">查看{{ itemLabel }}</NuxtLink><button class="btn" @click="step = 5">下一步</button></div>
+          <div class="actions"><NuxtLink :to="({ restaurant: '/m/restaurant/ingredients', manufacturing: '/m/manufacturing/items' } as Record<string, string>)[stockModule] ?? '/m/trading/products'" class="btn ghost">查看{{ itemLabel }}</NuxtLink><button class="btn" @click="step = 5">下一步</button></div>
         </template>
 
         <!-- 5 期初應收應付 -->
@@ -309,7 +309,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
         <!-- 6 期初庫存 -->
         <template v-else-if="step === 6">
           <strong>期初{{ itemLabel === '食材' ? '食材' : '庫存' }}</strong>
-          <p class="muted">基準日的盤點數量與單位成本，會成為移動平均成本的起點。期初庫存不開發票、不列入營業稅申報。每個{{ itemLabel }}只能輸入一次。{{ stockModule === 'restaurant' ? '食材數量可以有小數，例如 2.5 公斤。' : '' }}</p>
+          <p class="muted">基準日的盤點數量與單位成本，會成為移動平均成本的起點。期初庫存不開發票、不列入營業稅申報。每個{{ itemLabel }}只能輸入一次。{{ stockModule === 'restaurant' || stockModule === 'manufacturing' ? '數量可以有小數，例如 2.5 公斤。' : '' }}</p>
           <table style="margin-top: .5rem">
             <thead><tr><th>商品</th><th class="num">數量</th><th class="num">單位成本</th><th class="num">金額</th><th /></tr></thead>
             <tbody>
