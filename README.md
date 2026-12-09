@@ -17,6 +17,14 @@ web/                 Nuxt 4 SPA（ssr: false）
 會計規則同時在 Rust 與 SQLite trigger 兩層把關：已過帳傳票不能改或刪、已關帳期間不能寫入也不能重新開啟、
 快照與稽核紀錄只能新增。
 
+## 目前進度
+
+- M1 會計核心：台灣科目範本、傳票草稿與過帳、沖銷、分析維度、自訂欄位、稽核紀錄（`crates/core/tests/m1_acceptance.rs`）
+- M2 報表與關帳：試算表、總分類帳、明細分類帳、資產負債表、損益表（可依維度篩選）、月關帳、年度損益結轉、備份還原、匯出 Excel／CSV。
+  用 `crates/core/samples/sample-2025.json` 一整年範例帳對帳，手算結果寫在 `crates/core/tests/m2_acceptance.rs`
+
+首頁可以一鍵載入範例帳試用。
+
 ## 需求
 
 - Rust 1.80 以上（`rustup`）

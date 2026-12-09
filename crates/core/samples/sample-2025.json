@@ -1,0 +1,763 @@
+{
+ "company": "示範貿易有限公司",
+ "note": "金額單位：元。手算結果見 m2_acceptance.rs。",
+ "dimensions": {
+  "dept": {
+   "name": "部門",
+   "values": {
+    "SALES": "業務部",
+    "ONLINE": "網路部"
+   }
+  }
+ },
+ "entries": [
+  {
+   "date": "2025-01-02",
+   "description": "業主投資",
+   "lines": [
+    {
+     "account": "1103",
+     "debit": 2000000,
+     "credit": 0
+    },
+    {
+     "account": "3101",
+     "debit": 0,
+     "credit": 2000000
+    }
+   ]
+  },
+  {
+   "date": "2025-01-05",
+   "description": "購入辦公設備",
+   "lines": [
+    {
+     "account": "1641",
+     "debit": 120000,
+     "credit": 0
+    },
+    {
+     "account": "1414",
+     "debit": 6000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 126000
+    }
+   ]
+  },
+  {
+   "date": "2025-01-10",
+   "description": "向信義批發進貨",
+   "lines": [
+    {
+     "account": "1301",
+     "debit": 300000,
+     "credit": 0
+    },
+    {
+     "account": "1414",
+     "debit": 15000,
+     "credit": 0
+    },
+    {
+     "account": "2171",
+     "debit": 0,
+     "credit": 315000
+    }
+   ]
+  },
+  {
+   "date": "2025-01-20",
+   "description": "賒銷大安商行",
+   "lines": [
+    {
+     "account": "1171",
+     "debit": 262500,
+     "credit": 0
+    },
+    {
+     "account": "4101",
+     "debit": 0,
+     "credit": 250000,
+     "dim": "dept:SALES"
+    },
+    {
+     "account": "2204",
+     "debit": 0,
+     "credit": 12500
+    }
+   ]
+  },
+  {
+   "date": "2025-01-20",
+   "description": "結轉銷貨成本",
+   "lines": [
+    {
+     "account": "5101",
+     "debit": 150000,
+     "credit": 0
+    },
+    {
+     "account": "1301",
+     "debit": 0,
+     "credit": 150000
+    }
+   ]
+  },
+  {
+   "date": "2025-02-15",
+   "description": "大安商行收款",
+   "lines": [
+    {
+     "account": "1103",
+     "debit": 262500,
+     "credit": 0
+    },
+    {
+     "account": "1171",
+     "debit": 0,
+     "credit": 262500
+    }
+   ]
+  },
+  {
+   "date": "2025-02-20",
+   "description": "支付信義批發貨款",
+   "lines": [
+    {
+     "account": "2171",
+     "debit": 315000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 315000
+    }
+   ]
+  },
+  {
+   "date": "2025-03-05",
+   "description": "廣告費（誤記）",
+   "lines": [
+    {
+     "account": "6108",
+     "debit": 10000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 10000
+    }
+   ]
+  },
+  {
+   "reverse_of": 7,
+   "date": "2025-03-06",
+   "description": "沖銷誤記廣告費"
+  },
+  {
+   "date": "2025-03-10",
+   "description": "向信義批發進貨",
+   "lines": [
+    {
+     "account": "1301",
+     "debit": 400000,
+     "credit": 0
+    },
+    {
+     "account": "1414",
+     "debit": 20000,
+     "credit": 0
+    },
+    {
+     "account": "2171",
+     "debit": 0,
+     "credit": 420000
+    }
+   ]
+  },
+  {
+   "date": "2025-04-15",
+   "description": "網路現銷",
+   "lines": [
+    {
+     "account": "1101",
+     "debit": 105000,
+     "credit": 0
+    },
+    {
+     "account": "4101",
+     "debit": 0,
+     "credit": 100000,
+     "dim": "dept:ONLINE"
+    },
+    {
+     "account": "2204",
+     "debit": 0,
+     "credit": 5000
+    }
+   ]
+  },
+  {
+   "date": "2025-04-15",
+   "description": "結轉銷貨成本",
+   "lines": [
+    {
+     "account": "5101",
+     "debit": 60000,
+     "credit": 0
+    },
+    {
+     "account": "1301",
+     "debit": 0,
+     "credit": 60000
+    }
+   ]
+  },
+  {
+   "date": "2025-05-20",
+   "description": "賒銷大安商行",
+   "lines": [
+    {
+     "account": "1171",
+     "debit": 525000,
+     "credit": 0
+    },
+    {
+     "account": "4101",
+     "debit": 0,
+     "credit": 500000,
+     "dim": "dept:SALES"
+    },
+    {
+     "account": "2204",
+     "debit": 0,
+     "credit": 25000
+    }
+   ]
+  },
+  {
+   "date": "2025-05-20",
+   "description": "結轉銷貨成本",
+   "lines": [
+    {
+     "account": "5101",
+     "debit": 300000,
+     "credit": 0
+    },
+    {
+     "account": "1301",
+     "debit": 0,
+     "credit": 300000
+    }
+   ]
+  },
+  {
+   "date": "2025-06-30",
+   "description": "大安商行退貨",
+   "lines": [
+    {
+     "account": "4102",
+     "debit": 50000,
+     "credit": 0,
+     "dim": "dept:SALES"
+    },
+    {
+     "account": "2204",
+     "debit": 2500,
+     "credit": 0
+    },
+    {
+     "account": "1171",
+     "debit": 0,
+     "credit": 52500
+    }
+   ]
+  },
+  {
+   "date": "2025-06-30",
+   "description": "退貨成本回存",
+   "lines": [
+    {
+     "account": "1301",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "5101",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-07-10",
+   "description": "大安商行收款",
+   "lines": [
+    {
+     "account": "1103",
+     "debit": 400000,
+     "credit": 0
+    },
+    {
+     "account": "1171",
+     "debit": 0,
+     "credit": 400000
+    }
+   ]
+  },
+  {
+   "date": "2025-08-05",
+   "description": "支付信義批發貨款",
+   "lines": [
+    {
+     "account": "2171",
+     "debit": 420000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 420000
+    }
+   ]
+  },
+  {
+   "date": "2025-09-01",
+   "description": "銀行利息",
+   "lines": [
+    {
+     "account": "1103",
+     "debit": 1200,
+     "credit": 0
+    },
+    {
+     "account": "7101",
+     "debit": 0,
+     "credit": 1200
+    }
+   ]
+  },
+  {
+   "date": "2025-10-15",
+   "description": "購買文具",
+   "lines": [
+    {
+     "account": "6103",
+     "debit": 3800,
+     "credit": 0
+    },
+    {
+     "account": "1101",
+     "debit": 0,
+     "credit": 3800
+    }
+   ]
+  },
+  {
+   "date": "2025-12-31",
+   "description": "提列折舊",
+   "lines": [
+    {
+     "account": "6115",
+     "debit": 20000,
+     "credit": 0
+    },
+    {
+     "account": "1642",
+     "debit": 0,
+     "credit": 20000
+    }
+   ]
+  },
+  {
+   "date": "2025-01-31",
+   "description": "1 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-01-31",
+   "description": "1 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-02-28",
+   "description": "2 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-02-28",
+   "description": "2 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-03-31",
+   "description": "3 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-03-31",
+   "description": "3 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-04-30",
+   "description": "4 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-04-30",
+   "description": "4 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-05-31",
+   "description": "5 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-05-31",
+   "description": "5 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-06-30",
+   "description": "6 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-06-30",
+   "description": "6 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-07-31",
+   "description": "7 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-07-31",
+   "description": "7 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-08-31",
+   "description": "8 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-08-31",
+   "description": "8 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-09-30",
+   "description": "9 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-09-30",
+   "description": "9 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-10-31",
+   "description": "10 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-10-31",
+   "description": "10 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-11-30",
+   "description": "11 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-11-30",
+   "description": "11 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  {
+   "date": "2025-12-31",
+   "description": "12 月租金",
+   "lines": [
+    {
+     "account": "6102",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 30000
+    }
+   ]
+  },
+  {
+   "date": "2025-12-31",
+   "description": "12 月薪資",
+   "lines": [
+    {
+     "account": "6101",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "account": "1103",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  }
+ ]
+}

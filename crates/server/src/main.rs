@@ -6,6 +6,7 @@ use erp_core::service::Ledger;
 use tracing_subscriber::EnvFilter;
 
 mod api;
+mod export;
 mod security;
 mod spa;
 
@@ -17,6 +18,9 @@ async fn main() -> anyhow::Result<()> {
 
     let db_path = db_path()?;
     tracing::info!("資料庫：{}", db_path.display());
+    if let Some(saved) = erp_core::backup::apply_pending(&db_path)? {
+        println!("已從備份還原，原本的資料庫另存為 {}", saved.display());
+    }
     let pool = erp_core::db::open(&db_path).await?;
     let ledger = Ledger::new(pool);
 
@@ -26,7 +30,7 @@ async fn main() -> anyhow::Result<()> {
     let addr = listener.local_addr()?;
 
     let token = security::new_token();
-    let app = api::router(api::AppState::new(ledger, token.clone(), addr.port()));
+    let app = api::router(api::AppState::new(ledger, token.clone(), addr.port(), db_path.clone()));
 
     let url = format!("http://127.0.0.1:{}/?token={}", addr.port(), token);
     println!("ERP 已啟動：{url}");

@@ -293,6 +293,84 @@ impl Ledger {
     }
 }
 
+impl Ledger {
+    /// 年度結帳：把全年損益科目餘額結轉到「本期損益」，再轉入「累積盈虧」，
+    /// 結帳傳票日期為 12/31，最後關閉 12 月。1–11 月必須已關帳。
+    pub async fn close_year(&self, year: i32) -> CoreResult<Vec<PostedEntry>> {
+        let dec = format!("{year}-12");
+        let open_before: Option<String> = sqlx::query_scalar("SELECT MIN(period) FROM periods WHERE period >= ? AND period < ? AND status = 'open'")
+            .bind(format!("{year}-01"))
+            .bind(&dec)
+            .fetch_one(&self.pool)
+            .await?;
+        if let Some(p) = open_before {
+            return Err(CoreError::Invalid(format!("請先關帳 {p}，再做年度結帳")));
+        }
+        let drafts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM journal_entries WHERE period = ? AND status = 'draft'")
+            .bind(&dec)
+            .fetch_one(&self.pool)
+            .await?;
+        if drafts > 0 {
+            return Err(CoreError::Invalid(format!("{dec} 還有 {drafts} 張草稿，請先過帳或刪除")));
+        }
+        let mut tx = self.pool.begin().await?;
+        ensure_period_open(&mut tx, &dec).await?;
+        let done: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM journal_entries WHERE source = ? AND period = ?")
+            .bind(crate::reports::YEAR_END_SOURCE)
+            .bind(&dec)
+            .fetch_one(&mut *tx)
+            .await?;
+        if done > 0 {
+            return Err(CoreError::Invalid(format!("{year} 年度已結帳")));
+        }
+        let profit_code = crate::chart::role_code(&mut *tx, "current_year_profit").await?;
+        let retained_code = crate::chart::role_code(&mut *tx, "retained_earnings").await?;
+        let rows: Vec<(String, i64)> = sqlx::query_as(
+            "SELECT a.code, SUM(l.debit) - SUM(l.credit) FROM posted_lines l JOIN accounts a ON a.id = l.account_id
+             WHERE a.kind IN ('revenue','expense') AND l.entry_date <= ? GROUP BY a.id HAVING SUM(l.debit) - SUM(l.credit) <> 0 ORDER BY a.code",
+        )
+        .bind(format!("{year}-12-31"))
+        .fetch_all(&mut *tx)
+        .await?;
+        let date = NaiveDate::from_ymd_opt(year, 12, 31).unwrap();
+        let mut posted = Vec::new();
+        let net_dmc: i64 = rows.iter().map(|r| r.1).sum(); // 借方為正：正數代表淨損
+        if !rows.is_empty() {
+            let mut lines: Vec<JournalLineDraft> = rows
+                .iter()
+                .map(|(code, b)| if *b > 0 { JournalLineDraft::credit(code, Money(*b)) } else { JournalLineDraft::debit(code, Money(-b)) })
+                .collect();
+            if net_dmc > 0 {
+                lines.push(JournalLineDraft::debit(&profit_code, Money(net_dmc)));
+            } else if net_dmc < 0 {
+                lines.push(JournalLineDraft::credit(&profit_code, Money(-net_dmc)));
+            }
+            let d = JournalDraft::new(date, format!("{year} 年度損益結轉"), crate::reports::YEAR_END_SOURCE, lines);
+            posted.push(post_in_tx(&mut tx, &d).await?);
+        }
+        // 本期損益（含以前年度未轉者）轉入累積盈虧
+        let profit_bal: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(l.debit) - SUM(l.credit), 0) FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+             JOIN accounts a ON a.id = l.account_id WHERE a.code = ? AND e.status = 'posted'",
+        )
+        .bind(&profit_code)
+        .fetch_one(&mut *tx)
+        .await?;
+        if profit_bal != 0 {
+            let lines = if profit_bal > 0 {
+                vec![JournalLineDraft::debit(&retained_code, Money(profit_bal)), JournalLineDraft::credit(&profit_code, Money(profit_bal))]
+            } else {
+                vec![JournalLineDraft::debit(&profit_code, Money(-profit_bal)), JournalLineDraft::credit(&retained_code, Money(-profit_bal))]
+            };
+            let d = JournalDraft::new(date, format!("{year} 年度本期損益轉入累積盈虧"), crate::reports::YEAR_END_SOURCE, lines);
+            posted.push(post_in_tx(&mut tx, &d).await?);
+        }
+        tx.commit().await?;
+        self.close_period(&dec).await?;
+        Ok(posted)
+    }
+}
+
 /// 確保期間存在且開放。
 pub async fn ensure_period_open(tx: &mut Tx<'_>, period: &str) -> CoreResult<()> {
     sqlx::query("INSERT OR IGNORE INTO periods (period) VALUES (?)").bind(period).execute(&mut **tx).await?;

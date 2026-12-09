@@ -27,6 +27,7 @@ mime_guess = "2"
 rand = "0.9"
 webbrowser = "1"
 dirs = "6"
+rust_xlsxwriter = "0.105"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

@@ -8,6 +8,19 @@ const message = ref('')
 const newType = reactive({ code: '', name: '' })
 const newValue = reactive({ type: '', code: '', name: '' })
 const newField = reactive({ entity: 'journal_entry', key: '', label: '', field_type: 'text', required: false, options: '' })
+const restoreMsg = ref('')
+async function restore(ev: Event) {
+  const file = (ev.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  error.value = ''; restoreMsg.value = ''
+  try {
+    const res = await fetch('/api/restore', { method: 'POST', body: file, credentials: 'same-origin' })
+    const j = await res.json()
+    if (!res.ok) throw new Error(j.error ?? res.status)
+    restoreMsg.value = `${j.message}（備份內有 ${j.entries} 張傳票）`
+  } catch (e) { error.value = (e as Error).message }
+  ;(ev.target as HTMLInputElement).value = ''
+}
 const entityLabel: Record<string, string> = { journal_entry: '傳票', account: '科目', counterparty: '客戶廠商' }
 
 async function load() {
@@ -45,6 +58,16 @@ onMounted(() => load().catch(e => (error.value = e.message)))
         <input v-model="company.tax_id" placeholder="統一編號" maxlength="8" style="width: 120px">
         <button class="btn" @click="saveCompany">儲存</button>
       </div>
+    </div>
+
+    <div class="card" style="margin-top: 1.25rem">
+      <strong>備份與還原</strong>
+      <p class="muted" style="font-size: .85rem">備份會下載一個完整的資料庫檔。還原時會先檢查檔案，重新啟動程式後才換上，目前的資料會另存一份不會被覆蓋。</p>
+      <div class="row">
+        <a class="btn" href="/api/backup" style="text-decoration: none">下載備份</a>
+        <label class="btn ghost">選擇備份檔還原<input type="file" accept=".db" style="display: none" @change="restore"></label>
+      </div>
+      <p v-if="restoreMsg" class="ok">{{ restoreMsg }}</p>
     </div>
 
     <div class="card" style="margin-top: 1.25rem">

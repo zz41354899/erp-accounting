@@ -3,7 +3,7 @@ const nav = [
   { to: '/', label: '總覽', icon: '◧' },
   { to: '/journal', label: '傳票', icon: '✎' },
   { to: '/accounts', label: '會計科目', icon: '☰' },
-  { to: '/trial-balance', label: '試算表', icon: '⚖' },
+  { to: '/reports', label: '報表', icon: '⚖' },
   { to: '/periods', label: '期間與關帳', icon: '🔒' },
   { to: '/audit', label: '稽核紀錄', icon: '⌕' },
   { to: '/settings', label: '設定', icon: '⚙' },
@@ -15,7 +15,7 @@ onMounted(async () => { try { company.value = (await api<{ name: string }>('/com
 <template>
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand">會計 ERP <span class="ver">M1</span><div class="company">{{ company }}</div></div>
+      <div class="brand">會計 ERP <span class="ver">M2</span><div class="company">{{ company }}</div></div>
       <nav>
         <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" class="nav-item" exact-active-class="active">
           <span class="icon">{{ n.icon }}</span>{{ n.label }}

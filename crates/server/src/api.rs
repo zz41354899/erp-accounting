@@ -16,7 +16,12 @@ use erp_module_api::{IndustryModule, ModuleInfo};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::{security, spa};
+use crate::{export, security, spa};
+use axum::body::Bytes;
+use axum::extract::DefaultBodyLimit;
+use axum::http::header;
+use erp_core::reports::{self, DimFilter};
+use std::path::PathBuf;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -24,14 +29,15 @@ pub struct AppState {
     pub arap: ArAp,
     pub token: String,
     pub port: u16,
+    pub db_path: PathBuf,
     pub modules: Arc<Vec<Box<dyn IndustryModule>>>,
 }
 
 impl AppState {
-    pub fn new(ledger: Ledger, token: String, port: u16) -> Self {
+    pub fn new(ledger: Ledger, token: String, port: u16, db_path: PathBuf) -> Self {
         let modules: Vec<Box<dyn IndustryModule>> = vec![Box::new(erp_industry_trading::TradingModule)];
         let arap = ArAp::new(ledger.pool().clone());
-        Self { ledger, arap, token, port, modules: Arc::new(modules) }
+        Self { ledger, arap, token, port, db_path, modules: Arc::new(modules) }
     }
 }
 
@@ -50,7 +56,15 @@ pub fn router(state: AppState) -> Router {
         .route("/api/entries/{id}", get(entry).put(update_draft).delete(delete_draft))
         .route("/api/entries/{id}/post", post(post_draft))
         .route("/api/entries/{id}/reverse", post(reverse))
-        .route("/api/trial-balance", get(trial_balance))
+        .route("/api/reports/trial-balance", get(rpt_trial_balance))
+        .route("/api/reports/general-ledger", get(rpt_general_ledger))
+        .route("/api/reports/subsidiary-ledger", get(rpt_subsidiary_ledger))
+        .route("/api/reports/balance-sheet", get(rpt_balance_sheet))
+        .route("/api/reports/income-statement", get(rpt_income_statement))
+        .route("/api/years/{year}/close", post(close_year))
+        .route("/api/backup", get(backup))
+        .route("/api/restore", post(restore).layer(DefaultBodyLimit::max(1024 * 1024 * 1024)))
+        .route("/api/sample/load", post(load_sample))
         .route("/api/dimensions", get(dim_types).post(create_dim_type))
         .route("/api/dimensions/{type}/values", get(dim_values).post(create_dim_value))
         .route("/api/custom-fields", get(list_fields).post(create_field))
@@ -207,13 +221,116 @@ async fn reverse(State(s): State<AppState>, Path(id): Path<i64>, Json(r): Json<R
     Ok(Json(s.ledger.reverse(id, r.date, r.description.filter(|d| !d.trim().is_empty())).await?))
 }
 
+// ---------- 報表 ----------
+
 #[derive(Deserialize)]
-struct TbQuery {
-    period: String,
+struct RptQuery {
+    from: Option<NaiveDate>,
+    to: Option<NaiveDate>,
+    as_of: Option<NaiveDate>,
+    account: Option<String>,
+    dim: Option<String>,
+    format: Option<String>,
 }
 
-async fn trial_balance(State(s): State<AppState>, Query(q): Query<TbQuery>) -> ApiResult<Vec<erp_core::service::TrialBalanceRow>> {
-    Ok(Json(s.ledger.trial_balance(&q.period).await?))
+impl RptQuery {
+    fn range(&self) -> Result<(NaiveDate, NaiveDate), ApiError> {
+        match (self.from, self.to) {
+            (Some(f), Some(t)) if f <= t => Ok((f, t)),
+            _ => Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "請提供正確的起訖日期 from、to".into())),
+        }
+    }
+    fn dim(&self) -> Result<Option<DimFilter>, ApiError> {
+        Ok(DimFilter::parse(self.dim.as_deref().unwrap_or(""))?)
+    }
+    fn export(&self) -> Option<&str> {
+        self.format.as_deref().filter(|f| *f == "csv" || *f == "xlsx")
+    }
+}
+
+async fn company_name(s: &AppState) -> String {
+    settings::get(s.ledger.pool(), "company_name").await.ok().flatten().unwrap_or_default()
+}
+
+async fn rpt_trial_balance(State(s): State<AppState>, Query(q): Query<RptQuery>) -> Result<Response, ApiError> {
+    let (from, to) = q.range()?;
+    let tb = reports::trial_balance(s.ledger.pool(), from, to, &q.dim()?).await?;
+    Ok(match q.export() {
+        Some(f) => export::trial_balance(&tb, &company_name(&s).await, &q.dim).respond(f, &format!("試算表_{from}_{to}")),
+        None => Json(tb).into_response(),
+    })
+}
+
+async fn rpt_general_ledger(State(s): State<AppState>, Query(q): Query<RptQuery>) -> Result<Response, ApiError> {
+    let (from, to) = q.range()?;
+    let account = q.account.as_deref().filter(|a| !a.is_empty());
+    let gl = reports::general_ledger(s.ledger.pool(), from, to, account, &q.dim()?).await?;
+    Ok(match q.export() {
+        Some(f) => export::general_ledger(&gl, &company_name(&s).await, &from.to_string(), &to.to_string(), &q.dim)
+            .respond(f, &format!("總分類帳_{from}_{to}")),
+        None => Json(gl).into_response(),
+    })
+}
+
+async fn rpt_subsidiary_ledger(State(s): State<AppState>, Query(q): Query<RptQuery>) -> Result<Response, ApiError> {
+    let (from, to) = q.range()?;
+    let account = q.account.clone().ok_or_else(|| ApiError(StatusCode::UNPROCESSABLE_ENTITY, "請選擇科目".into()))?;
+    let sl = reports::subsidiary_ledger(s.ledger.pool(), &account, from, to, &q.dim()?).await?;
+    Ok(match q.export() {
+        Some(f) => export::subsidiary_ledger(&sl, &company_name(&s).await, &from.to_string(), &to.to_string(), &q.dim)
+            .respond(f, &format!("明細分類帳_{account}_{from}_{to}")),
+        None => Json(sl).into_response(),
+    })
+}
+
+async fn rpt_balance_sheet(State(s): State<AppState>, Query(q): Query<RptQuery>) -> Result<Response, ApiError> {
+    let as_of = q.as_of.or(q.to).ok_or_else(|| ApiError(StatusCode::UNPROCESSABLE_ENTITY, "請提供 as_of 日期".into()))?;
+    let bs = reports::balance_sheet(s.ledger.pool(), as_of).await?;
+    Ok(match q.export() {
+        Some(f) => export::balance_sheet(&bs, &company_name(&s).await).respond(f, &format!("資產負債表_{as_of}")),
+        None => Json(bs).into_response(),
+    })
+}
+
+async fn rpt_income_statement(State(s): State<AppState>, Query(q): Query<RptQuery>) -> Result<Response, ApiError> {
+    let (from, to) = q.range()?;
+    let is = reports::income_statement(s.ledger.pool(), from, to, &q.dim()?).await?;
+    Ok(match q.export() {
+        Some(f) => export::income_statement(&is, &company_name(&s).await, &q.dim).respond(f, &format!("損益表_{from}_{to}")),
+        None => Json(is).into_response(),
+    })
+}
+
+async fn close_year(State(s): State<AppState>, Path(year): Path<i32>) -> ApiResult<Vec<erp_core::service::PostedEntry>> {
+    Ok(Json(s.ledger.close_year(year).await?))
+}
+
+// ---------- 備份還原 ----------
+
+async fn backup(State(s): State<AppState>) -> Result<Response, ApiError> {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let tmp = std::env::temp_dir().join(format!("erp-backup-{}-{stamp}.db", std::process::id()));
+    erp_core::backup::backup_to(s.ledger.pool(), &tmp).await?;
+    let bytes = std::fs::read(&tmp).map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let _ = std::fs::remove_file(&tmp);
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"erp-backup-{stamp}.db\"")),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+async fn restore(State(s): State<AppState>, body: Bytes) -> ApiResult<Value> {
+    let n = erp_core::backup::stage_restore(&s.db_path, &body).await?;
+    Ok(Json(json!({"entries": n, "message": "備份檔驗證通過，請關閉並重新啟動程式，還原才會生效。目前的資料會另存一份。"})))
+}
+
+async fn load_sample(State(s): State<AppState>) -> ApiResult<Value> {
+    let n = erp_core::sample::load_sample_2025(s.ledger.pool()).await?;
+    Ok(Json(json!({"entries": n})))
 }
 
 // ---------- 維度與自訂欄位 ----------
@@ -348,7 +465,7 @@ mod tests {
 
     async fn app() -> Router {
         let ledger = Ledger::new(erp_core::db::open_in_memory().await.unwrap());
-        router(AppState::new(ledger, "secret".into(), 4000))
+        router(AppState::new(ledger, "secret".into(), 4000, std::env::temp_dir().join("erp-test.db")))
     }
 
     fn req(uri: &str, host: &str, auth: Option<&str>) -> Request<Body> {
