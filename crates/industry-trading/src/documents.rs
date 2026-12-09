@@ -125,6 +125,8 @@ pub struct TradeDoc {
     pub entry_no: String,
     pub arap_doc_no: Option<String>,
     pub memo: Option<String>,
+    /// 期初庫存單
+    pub is_opening: bool,
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
@@ -140,7 +142,7 @@ pub struct TradeLine {
 
 const DOC_SQL: &str = "SELECT d.id, d.doc_no, d.kind, d.doc_date, c.code AS counterparty_code, c.name AS counterparty_name, d.payment,
         r.doc_no AS ref_doc_no, d.invoice_format, d.invoice_no, d.tax_type, d.deduction_code, d.net, d.tax, d.total, d.cost_total,
-        e.entry_no, d.arap_doc_no, d.memo
+        e.entry_no, d.arap_doc_no, d.memo, d.is_opening
      FROM trd_documents d
      LEFT JOIN counterparties c ON c.id = d.counterparty_id
      LEFT JOIN trd_documents r ON r.id = d.ref_doc_id
@@ -228,7 +230,7 @@ pub async fn create_in_tx(tx: &mut Tx<'_>, d: &NewTradeDoc) -> ModuleResult<Stri
         Some(orig_kind) => {
             let no = d.ref_doc_no.as_deref().ok_or_else(|| ModuleError::invalid("退貨必須指定原單號"))?;
             let row: (i64, String, Option<String>, Option<i64>, Option<String>) = sqlx::query_as(
-                "SELECT id, kind, payment, counterparty_id, arap_doc_no FROM trd_documents WHERE doc_no = ?",
+                "SELECT id, kind, payment, counterparty_id, arap_doc_no FROM trd_documents WHERE doc_no = ? AND is_opening = 0",
             )
             .bind(no)
             .fetch_optional(&mut **tx)

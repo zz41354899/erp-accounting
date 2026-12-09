@@ -30,6 +30,11 @@ web/                 Nuxt 4 SPA（ssr: false）
   專案直接成本（外包、材料、其他；現金或賒帳）、專案損益（`crates/industry-services/tests/m4_acceptance.rs`）。
   核心程式碼沒有任何修改，可以這樣驗證：`git diff <M3 commit> -- crates/core crates/module-api` 沒有輸出。
 
+- 開帳精靈（`/setup`）：新公司開始使用的流程。設定公司與開帳基準日 → 匯入科目、客戶廠商、商品（Excel／CSV，CSV 支援 UTF-8 與 Big5）
+  → 逐筆輸入期初未收未付帳款（之後可正常收付款沖帳）→ 買賣業期初庫存（不列入 401）→ 期初試算表核對並完成開帳。
+  有明細的科目（應收、應付、庫存）金額由明細決定，對方科目先記「3900 開帳過渡」，完成時必須歸零。
+  「建立新帳本」會把目前帳本改名保存並自動重新啟動（`crates/core/tests/opening.rs`、`crates/industry-trading/tests/opening.rs`）。
+
 首頁可以一鍵載入範例帳試用。到「設定 → 產業模組」選擇買賣業後，側欄會出現進銷貨、商品庫存、401 申報；
 選擇服務業則出現專案與損益、工時與請款。切換模組不會刪除任何資料。
 

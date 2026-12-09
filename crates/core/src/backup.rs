@@ -105,3 +105,18 @@ pub fn apply_pending(db: &Path) -> std::io::Result<Option<PathBuf>> {
     std::fs::rename(&pending, db)?;
     Ok(Some(saved))
 }
+
+/// 建立全新的空白帳本，下次啟動時換上；目前的帳本會改名保存，不會刪除。
+pub async fn stage_new_book(db: &Path) -> CoreResult<()> {
+    let pending = pending_path(db);
+    let tmp = pending.with_extension("new");
+    for p in [&tmp, &pending] {
+        if p.exists() {
+            std::fs::remove_file(p).map_err(|e| CoreError::Invalid(e.to_string()))?;
+        }
+    }
+    let pool = crate::db::open(&tmp).await?;
+    pool.close().await;
+    std::fs::rename(&tmp, &pending).map_err(|e| CoreError::Invalid(e.to_string()))?;
+    Ok(())
+}

@@ -2,6 +2,7 @@
 //! 統一發票註記、營業稅 401 申報資料與媒體檔。
 
 pub mod documents;
+pub mod opening;
 pub mod products;
 pub mod vat;
 
@@ -12,8 +13,10 @@ use serde_json::{json, Value};
 
 pub struct TradingModule;
 
-static MIGRATIONS: &[ModuleMigration] =
-    &[ModuleMigration { version: 1, description: "商品、進銷單據、庫存異動", sql: include_str!("../migrations/0001_trading.sql") }];
+static MIGRATIONS: &[ModuleMigration] = &[
+    ModuleMigration { version: 1, description: "商品、進銷單據、庫存異動", sql: include_str!("../migrations/0001_trading.sql") },
+    ModuleMigration { version: 2, description: "期初庫存", sql: include_str!("../migrations/0002_opening.sql") },
+];
 
 #[async_trait]
 impl IndustryModule for TradingModule {
@@ -61,6 +64,10 @@ impl IndustryModule for TradingModule {
             "documents.get" => {
                 let (doc, lines) = documents::get(ctx, arg(&input, "doc_no").ok_or_else(|| ModuleError::invalid("缺少 doc_no"))?).await?;
                 json!({"document": doc, "lines": lines}).into()
+            }
+            "opening.stock" => {
+                let lines: Vec<opening::OpeningStockLine> = serde_json::from_value(input.get("lines").cloned().unwrap_or_default())?;
+                json!({"doc_no": opening::create_stock(ctx, &lines).await?}).into()
             }
             "documents.create" => json!({"doc_no": documents::create(ctx, &serde_json::from_value(input)?).await?}).into(),
             "vat.report" => {

@@ -10,10 +10,11 @@ const ledger = [
   { to: '/periods', label: '期間與關帳', icon: 'periods' },
 ]
 const system = [
+  { to: '/setup', label: '開帳精靈', icon: 'sparkle' },
   { to: '/audit', label: '稽核紀錄', icon: 'audit' },
   { to: '/settings', label: '設定', icon: 'settings' },
 ]
-const company = ref('')
+const company = useState('company-name', () => '')
 const { active, refreshModules } = useModules()
 const initial = computed(() => (company.value || '衡').slice(0, 1))
 onMounted(async () => {

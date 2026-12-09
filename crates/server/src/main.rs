@@ -19,7 +19,7 @@ async fn main() -> anyhow::Result<()> {
     let db_path = db_path()?;
     tracing::info!("資料庫：{}", db_path.display());
     if let Some(saved) = erp_core::backup::apply_pending(&db_path)? {
-        println!("已從備份還原，原本的資料庫另存為 {}", saved.display());
+        println!("已換上新的帳本（或備份），原本的資料庫另存為 {}", saved.display());
     }
     let pool = erp_core::db::open(&db_path).await?;
     let ledger = Ledger::new(pool);
@@ -37,6 +37,8 @@ async fn main() -> anyhow::Result<()> {
             erp_module_api::activate(&state.ctx, m.as_ref()).await.map_err(|e| anyhow::anyhow!(e.message))?;
         }
     }
+    let shutdown = state.shutdown.clone();
+    let restart = state.restart.clone();
     let app = api::router(state);
 
     let url = format!("http://127.0.0.1:{}/?token={}", addr.port(), token);
@@ -48,10 +50,19 @@ async fn main() -> anyhow::Result<()> {
     }
 
     axum::serve(listener, app)
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
+        .with_graceful_shutdown(async move {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = shutdown.notified() => {}
+            }
         })
         .await?;
+    // 建立新帳本後自動重新啟動：用同樣的參數與環境變數再執行一次自己
+    if restart.load(std::sync::atomic::Ordering::SeqCst) {
+        let exe = std::env::current_exe()?;
+        std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn()?;
+        println!("衡帳正在重新啟動…");
+    }
     Ok(())
 }
 

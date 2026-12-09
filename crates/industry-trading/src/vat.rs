@@ -87,7 +87,7 @@ pub async fn report(ctx: &ModuleContext, start: &str, carry_forward_in: i64) -> 
          FROM trd_documents d
          LEFT JOIN trd_documents r ON r.id = d.ref_doc_id
          LEFT JOIN counterparties c ON c.id = d.counterparty_id
-         WHERE d.doc_date >= ?1 AND d.doc_date <= ?2
+         WHERE d.doc_date >= ?1 AND d.doc_date <= ?2 AND d.is_opening = 0
          ORDER BY d.invoice_format, d.doc_date, d.id",
     )
     .bind(from.to_string())

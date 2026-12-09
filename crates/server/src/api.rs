@@ -32,6 +32,9 @@ pub struct AppState {
     pub db_path: PathBuf,
     pub ctx: ModuleContext,
     pub modules: Arc<Vec<Arc<dyn IndustryModule>>>,
+    /// 通知伺服器結束（建立新帳本後重新啟動）
+    pub shutdown: Arc<tokio::sync::Notify>,
+    pub restart: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AppState {
@@ -39,7 +42,7 @@ impl AppState {
         let modules: Vec<Arc<dyn IndustryModule>> = vec![Arc::new(erp_industry_trading::TradingModule), Arc::new(erp_industry_services::ServicesModule)];
         let arap = ArAp::new(ledger.pool().clone());
         let ctx = ModuleContext::new(ledger.pool().clone());
-        Self { ledger, arap, token, port, db_path, ctx, modules: Arc::new(modules) }
+        Self { ledger, arap, token, port, db_path, ctx, modules: Arc::new(modules), shutdown: Default::default(), restart: Default::default() }
     }
 }
 
@@ -67,6 +70,13 @@ pub fn router(state: AppState) -> Router {
         .route("/api/backup", get(backup))
         .route("/api/restore", post(restore).layer(DefaultBodyLimit::max(1024 * 1024 * 1024)))
         .route("/api/sample/load", post(load_sample))
+        .route("/api/books/new", post(new_book))
+        .route("/api/opening", get(opening_status))
+        .route("/api/opening/cutoff", post(opening_cutoff))
+        .route("/api/opening/items", get(opening_items).post(opening_add_item))
+        .route("/api/opening/balances", get(opening_balances))
+        .route("/api/opening/finalize", post(opening_finalize))
+        .route("/api/import/parse", post(import_parse).layer(DefaultBodyLimit::max(50 * 1024 * 1024)))
         .route("/api/dimensions", get(dim_types).post(create_dim_type))
         .route("/api/dimensions/{type}/values", get(dim_values).post(create_dim_value))
         .route("/api/custom-fields", get(list_fields).post(create_field))
@@ -346,6 +356,112 @@ async fn restore(State(s): State<AppState>, body: Bytes) -> ApiResult<Value> {
 async fn load_sample(State(s): State<AppState>) -> ApiResult<Value> {
     let n = erp_core::sample::load_sample_2025(s.ledger.pool()).await?;
     Ok(Json(json!({"entries": n})))
+}
+
+// ---------- 新帳本與開帳 ----------
+
+#[derive(Deserialize)]
+struct ConfirmIn {
+    confirm: String,
+}
+
+/// 建立全新的空白帳本：目前的帳本改名保存，伺服器自動重新啟動並開啟新視窗。
+async fn new_book(State(s): State<AppState>, Json(c): Json<ConfirmIn>) -> ApiResult<Value> {
+    if c.confirm != "建立新帳本" {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "請輸入「建立新帳本」確認".into()));
+    }
+    erp_core::backup::stage_new_book(&s.db_path).await?;
+    s.restart.store(true, std::sync::atomic::Ordering::SeqCst);
+    let notify = s.shutdown.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        notify.notify_one();
+    });
+    Ok(Json(json!({"message": "已建立新帳本，衡帳正在重新啟動，新視窗會自動開啟。原本的帳本已另存在同一個資料夾。"})))
+}
+
+async fn opening_status(State(s): State<AppState>) -> ApiResult<erp_core::opening::OpeningStatus> {
+    Ok(Json(erp_core::opening::status(s.ledger.pool()).await?))
+}
+
+#[derive(Deserialize)]
+struct CutoffIn {
+    date: NaiveDate,
+}
+
+async fn opening_cutoff(State(s): State<AppState>, Json(c): Json<CutoffIn>) -> ApiResult<Value> {
+    erp_core::opening::set_cutoff(s.ledger.pool(), c.date).await?;
+    ok()
+}
+
+async fn opening_items(State(s): State<AppState>) -> ApiResult<Vec<erp_core::opening::OpenItem>> {
+    Ok(Json(erp_core::opening::items(s.ledger.pool()).await?))
+}
+
+async fn opening_add_item(State(s): State<AppState>, Json(i): Json<erp_core::opening::NewOpenItem>) -> ApiResult<Value> {
+    Ok(Json(json!({"doc_no": erp_core::opening::add_item(s.ledger.pool(), &i).await?})))
+}
+
+async fn opening_balances(State(s): State<AppState>) -> ApiResult<Vec<erp_core::opening::BalanceRow>> {
+    Ok(Json(erp_core::opening::balance_rows(s.ledger.pool()).await?))
+}
+
+#[derive(Deserialize)]
+struct FinalizeIn {
+    lines: Vec<erp_core::opening::OpeningBalance>,
+}
+
+async fn opening_finalize(State(s): State<AppState>, Json(f): Json<FinalizeIn>) -> ApiResult<Value> {
+    Ok(Json(json!({"entry_no": erp_core::opening::finalize(s.ledger.pool(), &f.lines).await?})))
+}
+
+#[derive(Deserialize)]
+struct ParseQuery {
+    name: String,
+}
+
+/// 把上傳的 Excel（xlsx、xls、ods）或 CSV 讀成文字表格，第一列為標題。CSV 支援 UTF-8 與 Big5。
+async fn import_parse(Query(q): Query<ParseQuery>, body: Bytes) -> ApiResult<Value> {
+    let bad = |m: String| ApiError(StatusCode::UNPROCESSABLE_ENTITY, m);
+    let lower = q.name.to_lowercase();
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    if lower.ends_with(".csv") || lower.ends_with(".txt") {
+        let text = match std::str::from_utf8(&body) {
+            Ok(t) => t.trim_start_matches('\u{feff}').to_string(),
+            Err(_) => encoding_rs::BIG5.decode(&body).0.into_owned(),
+        };
+        let mut rdr = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(text.as_bytes());
+        for r in rdr.records() {
+            let r = r.map_err(|e| bad(format!("CSV 格式錯誤：{e}")))?;
+            rows.push(r.iter().map(|c| c.trim().to_string()).collect());
+        }
+    } else {
+        use calamine::{Data, Reader};
+        let mut wb = calamine::open_workbook_auto_from_rs(std::io::Cursor::new(body.to_vec()))
+            .map_err(|e| bad(format!("無法讀取 Excel 檔：{e}")))?;
+        let sheet = wb.sheet_names().first().cloned().ok_or_else(|| bad("Excel 檔沒有工作表".into()))?;
+        let range = wb.worksheet_range(&sheet).map_err(|e| bad(format!("無法讀取工作表：{e}")))?;
+        for r in range.rows() {
+            rows.push(
+                r.iter()
+                    .map(|c| match c {
+                        Data::Float(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", *f as i64),
+                        Data::DateTime(d) => NaiveDate::from_ymd_opt(1899, 12, 30)
+                            .and_then(|b| b.checked_add_days(chrono::Days::new(d.as_f64().floor() as u64)))
+                            .map(|x| x.to_string())
+                            .unwrap_or_else(|| c.to_string()),
+                        other => other.to_string().trim().to_string(),
+                    })
+                    .collect(),
+            );
+        }
+    }
+    rows.retain(|r| r.iter().any(|c| !c.is_empty()));
+    if rows.is_empty() {
+        return Err(bad("檔案是空的".into()));
+    }
+    let headers = rows.remove(0);
+    Ok(Json(json!({"headers": headers, "rows": rows})))
 }
 
 // ---------- 維度與自訂欄位 ----------

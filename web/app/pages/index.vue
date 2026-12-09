@@ -43,10 +43,11 @@ const quick = [
     <div v-if="!entries.length" class="hero">
       <div class="hero-icon"><AppIcon name="sparkle" :size="22" /></div>
       <div style="flex: 1">
-        <strong>想先試用看看？</strong>
-        <p>載入「示範貿易有限公司」2025 年全年的範例帳（45 張傳票，含銷貨、進貨、退貨、沖銷、折舊），可以直接看報表、練習關帳。只有在還沒有任何傳票時才能載入。</p>
+        <strong>開始使用衡帳</strong>
+        <p>要記公司的真帳，請用「開帳精靈」設定公司、匯入客戶廠商與商品，再搬入舊帳的期末餘額。想先試用，可以載入「示範貿易有限公司」2025 年的範例帳（45 張傳票）。</p>
       </div>
-      <button class="btn" :disabled="loadingSample" @click="loadSample">載入範例帳</button>
+      <NuxtLink to="/setup" class="btn">開帳精靈</NuxtLink>
+      <button class="btn ghost" :disabled="loadingSample" @click="loadSample">載入範例帳</button>
     </div>
 
     <div class="grid grid-4">
