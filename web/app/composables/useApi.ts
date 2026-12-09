@@ -15,7 +15,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 }
 
 // 金額單位待定（元或分），與後端 MINOR_UNIT_SCALE 保持一致。
-export const MINOR_UNIT_SCALE = 100
+export const MINOR_UNIT_SCALE: number = 100
 
 export function formatMoney(minor: number): string {
   return (minor / MINOR_UNIT_SCALE).toLocaleString('zh-TW', {

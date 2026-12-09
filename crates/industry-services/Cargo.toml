@@ -1,0 +1,18 @@
+[package]
+name = "erp-industry-services"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "服務業模組：服務項目、客戶專案、工時、請款開票、專案成本與損益"
+
+[dependencies]
+erp-core.workspace = true
+erp-module-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sqlx.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+erp-industry-trading.workspace = true

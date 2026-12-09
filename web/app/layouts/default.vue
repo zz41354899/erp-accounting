@@ -20,7 +20,7 @@ onMounted(async () => {
 <template>
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand">會計 ERP <span class="ver">M3</span><div class="company">{{ company }}</div></div>
+      <div class="brand">會計 ERP <span class="ver">M4</span><div class="company">{{ company }}</div></div>
       <nav>
         <NuxtLink v-for="n in nav.slice(0, 3)" :key="n.to" :to="n.to" class="nav-item" exact-active-class="active">
           <span class="icon">{{ n.icon }}</span>{{ n.label }}

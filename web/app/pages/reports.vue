@@ -146,7 +146,7 @@ watch(tab, () => load())
               <tr class="section"><td colspan="3">{{ s.title }}</td></tr>
               <tr v-for="l in s.lines" :key="l.code + l.name"><td style="padding-left: 1.5rem">{{ l.code }}</td><td>{{ l.name }}</td><td class="num">{{ formatMoney(l.amount) }}</td></tr>
               <tr class="total"><td /><td>{{ s.title }}合計</td><td class="num">{{ formatMoney(s.total) }}</td></tr>
-              <tr v-if="tab === 'income-statement' && isSummary[s.key]" class="grand"><td /><td>{{ isSummary[s.key][1] }}</td><td class="num">{{ formatMoney(data[isSummary[s.key][0]]) }}</td></tr>
+              <tr v-if="tab === 'income-statement' && isSummary[s.key]" class="grand"><td /><td>{{ isSummary[s.key]![1] }}</td><td class="num">{{ formatMoney(data[isSummary[s.key]![0]]) }}</td></tr>
             </template>
             <tr v-if="tab === 'balance-sheet'" class="grand"><td /><td>負債及權益合計</td><td class="num">{{ formatMoney(data.total_liabilities_and_equity) }}</td></tr>
           </tbody>

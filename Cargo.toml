@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/module-api", "crates/industry-trading", "crates/server"]
+members = ["crates/core", "crates/module-api", "crates/industry-trading", "crates/industry-services", "crates/server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,7 @@ async-trait = "0.1"
 erp-core = { path = "crates/core" }
 erp-module-api = { path = "crates/module-api" }
 erp-industry-trading = { path = "crates/industry-trading" }
+erp-industry-services = { path = "crates/industry-services" }
 anyhow = "1"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }

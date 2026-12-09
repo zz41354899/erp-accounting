@@ -13,6 +13,7 @@ path = "src/main.rs"
 erp-core.workspace = true
 erp-module-api.workspace = true
 erp-industry-trading.workspace = true
+erp-industry-services.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 sqlx.workspace = true
