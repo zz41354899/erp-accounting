@@ -14,6 +14,14 @@ pub enum CoreError {
     AccountNotFound(String),
     #[error("科目 {0} 不是明細科目，不能直接記帳")]
     AccountNotPostable(String),
+    #[error("找不到往來對象：{0}")]
+    CounterpartyNotFound(String),
+    #[error("找不到單據：{0}")]
+    DocumentNotFound(String),
+    #[error("沖帳金額 {amount} 超過未沖餘額 {open}")]
+    OverSettlement { amount: i64, open: i64 },
+    #[error("資料不正確：{0}")]
+    Invalid(String),
     #[error("資料庫錯誤：{0}")]
     Db(#[from] sqlx::Error),
     #[error("資料庫遷移錯誤：{0}")]

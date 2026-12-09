@@ -1,7 +1,9 @@
 //! 會計應用服務。HTTP、Tauri command 等傳輸層都只呼叫這裡。
 
 use serde::Serialize;
-use sqlx::{Row, SqlitePool};
+use sqlx::{Row, Sqlite, SqlitePool, Transaction};
+
+pub type Tx<'a> = Transaction<'a, Sqlite>;
 
 use crate::journal::JournalDraft;
 use crate::{CoreError, CoreResult, Money};
@@ -79,73 +81,10 @@ impl Ledger {
 
     /// 驗證並過帳一張傳票。整個動作在單一交易內完成。
     pub async fn post(&self, draft: &JournalDraft) -> CoreResult<PostedEntry> {
-        draft.validate()?;
-        let period = draft.period();
         let mut tx = self.pool.begin().await?;
-
-        sqlx::query("INSERT OR IGNORE INTO periods (period) VALUES (?)")
-            .bind(&period)
-            .execute(&mut *tx)
-            .await?;
-        let status: String = sqlx::query_scalar("SELECT status FROM periods WHERE period = ?")
-            .bind(&period)
-            .fetch_one(&mut *tx)
-            .await?;
-        if status == "closed" {
-            return Err(CoreError::PeriodClosed(period));
-        }
-
-        let seq: i64 = sqlx::query_scalar("SELECT COUNT(*) + 1 FROM journal_entries WHERE period = ?")
-            .bind(&period)
-            .fetch_one(&mut *tx)
-            .await?;
-        let entry_no = format!("{}-{:04}", period.replace('-', ""), seq);
-
-        let entry_id: i64 = sqlx::query_scalar(
-            "INSERT INTO journal_entries (entry_no, entry_date, period, description, source)
-             VALUES (?, ?, ?, ?, ?) RETURNING id",
-        )
-        .bind(&entry_no)
-        .bind(draft.date.to_string())
-        .bind(&period)
-        .bind(&draft.description)
-        .bind(&draft.source)
-        .fetch_one(&mut *tx)
-        .await?;
-
-        for (i, line) in draft.lines.iter().enumerate() {
-            let row = sqlx::query("SELECT id, is_postable FROM accounts WHERE code = ? AND is_active = 1")
-                .bind(&line.account_code)
-                .fetch_optional(&mut *tx)
-                .await?
-                .ok_or_else(|| CoreError::AccountNotFound(line.account_code.clone()))?;
-            let account_id: i64 = row.get("id");
-            let postable: bool = row.get("is_postable");
-            if !postable {
-                return Err(CoreError::AccountNotPostable(line.account_code.clone()));
-            }
-            sqlx::query(
-                "INSERT INTO journal_lines (entry_id, line_no, account_id, debit, credit, memo)
-                 VALUES (?, ?, ?, ?, ?, ?)",
-            )
-            .bind(entry_id)
-            .bind(i as i64 + 1)
-            .bind(account_id)
-            .bind(line.debit)
-            .bind(line.credit)
-            .bind(&line.memo)
-            .execute(&mut *tx)
-            .await?;
-        }
-
-        sqlx::query("INSERT INTO audit_log (action, detail) VALUES ('journal.post', json_object('entry_no', ?, 'source', ?))")
-            .bind(&entry_no)
-            .bind(&draft.source)
-            .execute(&mut *tx)
-            .await?;
-
+        let posted = post_in_tx(&mut tx, draft).await?;
         tx.commit().await?;
-        Ok(PostedEntry { id: entry_id, entry_no, period })
+        Ok(posted)
     }
 
     pub async fn recent_entries(&self, limit: i64) -> CoreResult<Vec<EntrySummary>> {
@@ -224,6 +163,76 @@ impl Ledger {
         tx.commit().await?;
         Ok(())
     }
+}
+
+
+/// 在呼叫端的交易內驗證並過帳，供應收應付等流程把單據與傳票一起寫入。
+pub async fn post_in_tx(tx: &mut Tx<'_>, draft: &JournalDraft) -> CoreResult<PostedEntry> {
+    draft.validate()?;
+    let period = draft.period();
+
+        sqlx::query("INSERT OR IGNORE INTO periods (period) VALUES (?)")
+            .bind(&period)
+            .execute(&mut **tx)
+            .await?;
+        let status: String = sqlx::query_scalar("SELECT status FROM periods WHERE period = ?")
+            .bind(&period)
+            .fetch_one(&mut **tx)
+            .await?;
+        if status == "closed" {
+            return Err(CoreError::PeriodClosed(period));
+        }
+
+        let seq: i64 = sqlx::query_scalar("SELECT COUNT(*) + 1 FROM journal_entries WHERE period = ?")
+            .bind(&period)
+            .fetch_one(&mut **tx)
+            .await?;
+        let entry_no = format!("{}-{:04}", period.replace('-', ""), seq);
+
+        let entry_id: i64 = sqlx::query_scalar(
+            "INSERT INTO journal_entries (entry_no, entry_date, period, description, source)
+             VALUES (?, ?, ?, ?, ?) RETURNING id",
+        )
+        .bind(&entry_no)
+        .bind(draft.date.to_string())
+        .bind(&period)
+        .bind(&draft.description)
+        .bind(&draft.source)
+        .fetch_one(&mut **tx)
+        .await?;
+
+        for (i, line) in draft.lines.iter().enumerate() {
+            let row = sqlx::query("SELECT id, is_postable FROM accounts WHERE code = ? AND is_active = 1")
+                .bind(&line.account_code)
+                .fetch_optional(&mut **tx)
+                .await?
+                .ok_or_else(|| CoreError::AccountNotFound(line.account_code.clone()))?;
+            let account_id: i64 = row.get("id");
+            let postable: bool = row.get("is_postable");
+            if !postable {
+                return Err(CoreError::AccountNotPostable(line.account_code.clone()));
+            }
+            sqlx::query(
+                "INSERT INTO journal_lines (entry_id, line_no, account_id, debit, credit, memo)
+                 VALUES (?, ?, ?, ?, ?, ?)",
+            )
+            .bind(entry_id)
+            .bind(i as i64 + 1)
+            .bind(account_id)
+            .bind(line.debit)
+            .bind(line.credit)
+            .bind(&line.memo)
+            .execute(&mut **tx)
+            .await?;
+        }
+
+        sqlx::query("INSERT INTO audit_log (action, detail) VALUES ('journal.post', json_object('entry_no', ?, 'source', ?))")
+            .bind(&entry_no)
+            .bind(&draft.source)
+            .execute(&mut **tx)
+            .await?;
+
+    Ok(PostedEntry { id: entry_id, entry_no, period })
 }
 
 #[cfg(test)]
