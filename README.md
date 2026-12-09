@@ -130,5 +130,13 @@ cargo test                                # 後端測試
 
 ## 待決事項
 
-- 授權：MIT/Apache-2.0 或 AGPL-3.0（目前未授權）
 - 金額單位：元或分（目前以分儲存，改 `crates/core/src/money.rs` 與 `web/app/composables/useApi.ts` 的 `MINOR_UNIT_SCALE`）
+
+## 授權
+
+本專案採 MIT 或 Apache-2.0 雙授權，使用者可任選其一：
+
+- [MIT](LICENSE-MIT)
+- [Apache-2.0](LICENSE-APACHE)
+
+除非另有聲明，您有意提交到本專案的貢獻，依 Apache-2.0 的定義，都以上述雙授權發布，不附加其他條款。
