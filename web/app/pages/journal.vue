@@ -100,7 +100,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
 <template>
   <div>
-    <h1>傳票</h1>
+    <PageHeader title="傳票" subtitle="輸入、過帳與沖銷傳票，借貸不平衡無法過帳" icon="journal" />
     <div class="card">
       <div class="row" style="justify-content: space-between">
         <strong>{{ editingId ? `編輯草稿 #${editingId}` : '新增傳票' }}</strong>

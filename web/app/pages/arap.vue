@@ -60,7 +60,7 @@ onMounted(load)
 
 <template>
   <div>
-    <h1>應收應付</h1>
+    <PageHeader title="應收應付" subtitle="客戶與廠商、帳款、收付款與帳齡分析" icon="arap" />
     <div class="row tabs">
       <button v-for="[k, l] in [['receivable', '應收帳款'], ['payable', '應付帳款'], ['aging', '帳齡分析'], ['counterparties', '客戶廠商']]" :key="k" class="tab" :class="{ active: tab === k }" @click="tab = k as Tab">{{ l }}</button>
     </div>
@@ -160,7 +160,4 @@ onMounted(load)
 </template>
 
 <style scoped>
-.tabs { margin-bottom: 1rem; gap: .4rem; }
-.tab { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: .4rem 1rem; cursor: pointer; font: inherit; }
-.tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 </style>

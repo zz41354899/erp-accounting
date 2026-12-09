@@ -40,7 +40,7 @@ async fn main() -> anyhow::Result<()> {
     let app = api::router(state);
 
     let url = format!("http://127.0.0.1:{}/?token={}", addr.port(), token);
-    println!("ERP 已啟動：{url}");
+    println!("衡帳已啟動：{url}");
     if std::env::var_os("ERP_NO_BROWSER").is_none() {
         if let Err(e) = webbrowser::open(&url) {
             tracing::warn!("無法自動開啟瀏覽器：{e}，請手動開啟上方網址");

@@ -46,9 +46,9 @@ impl IndustryModule for TradingModule {
 
     fn menu(&self) -> Vec<MenuItem> {
         vec![
-            MenuItem { path: "/m/trading/documents", label: "進銷貨", icon: "⇄" },
-            MenuItem { path: "/m/trading/products", label: "商品與庫存", icon: "▦" },
-            MenuItem { path: "/m/trading/vat", label: "營業稅 401", icon: "％" },
+            MenuItem { path: "/m/trading/documents", label: "進銷貨", icon: "receipt" },
+            MenuItem { path: "/m/trading/products", label: "商品與庫存", icon: "package" },
+            MenuItem { path: "/m/trading/vat", label: "營業稅 401", icon: "percent" },
         ]
     }
 

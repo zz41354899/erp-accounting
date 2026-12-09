@@ -59,7 +59,7 @@ watch(tab, () => load())
 
 <template>
   <div>
-    <h1>報表</h1>
+    <PageHeader title="報表" subtitle="試算表、分類帳與財務報表，可依維度篩選並匯出 Excel／CSV" icon="reports" />
     <div class="row tabs">
       <button v-for="t in tabs" :key="t.key" class="tab" :class="{ active: tab === t.key }" @click="tab = t.key">{{ t.label }}</button>
     </div>
@@ -158,11 +158,7 @@ watch(tab, () => load())
 </template>
 
 <style scoped>
-.tabs { margin-bottom: 1rem; gap: .4rem; }
-.tab { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: .4rem 1rem; cursor: pointer; font: inherit; }
-.tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 tr.total td { font-weight: 600; background: #f8fafc; }
 tr.section td { font-weight: 700; padding-top: 1rem; }
 tr.grand td { font-weight: 700; background: var(--primary-soft); }
-a.btn { text-decoration: none; display: inline-block; }
 </style>

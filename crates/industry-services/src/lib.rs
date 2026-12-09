@@ -58,8 +58,8 @@ impl IndustryModule for ServicesModule {
 
     fn menu(&self) -> Vec<MenuItem> {
         vec![
-            MenuItem { path: "/m/services/projects", label: "專案與損益", icon: "◩" },
-            MenuItem { path: "/m/services/work", label: "工時與請款", icon: "⏱" },
+            MenuItem { path: "/m/services/projects", label: "專案與損益", icon: "briefcase" },
+            MenuItem { path: "/m/services/work", label: "工時與請款", icon: "clock" },
         ]
     }
 

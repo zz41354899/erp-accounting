@@ -47,7 +47,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
 <template>
   <div>
-    <h1>會計科目</h1>
+    <PageHeader title="會計科目" subtitle="依商業會計項目表編排的科目表" icon="accounts" />
     <div class="card">
       <strong>新增科目</strong>
       <div class="row" style="margin-top: .75rem">

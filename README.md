@@ -1,4 +1,4 @@
-# 會計 ERP（本機開源）
+# 衡帳 Heng Ledger（本機開源會計 ERP）
 
 單機使用的複式簿記會計系統。Rust（axum + sqlx + SQLite）後端內嵌 Nuxt SPA，
 執行後只綁定 `127.0.0.1` 並自動開啟瀏覽器。之後會再包成 Tauri 桌面版。

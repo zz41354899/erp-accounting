@@ -52,7 +52,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
 <template>
   <div>
-    <h1>專案與損益</h1>
+    <PageHeader title="專案與損益" subtitle="每個專案的收入、成本與毛利" icon="briefcase" />
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="message" class="ok">{{ message }}</p>
 

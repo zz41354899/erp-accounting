@@ -32,7 +32,7 @@ onMounted(load)
 
 <template>
   <div>
-    <h1>營業稅 401 申報</h1>
+    <PageHeader title="營業稅 401 申報" subtitle="依發票明細彙總營業稅，匯出媒體申報檔" icon="percent" />
     <div class="card row" style="margin-bottom: 1rem">
       <label>申報期間 <select v-model="period"><option v-for="p in periods" :key="p" :value="p">{{ p.slice(0, 4) }} 年 {{ Number(p.slice(5)) }}–{{ Number(p.slice(5)) + 1 }} 月</option></select></label>
       <label>上期留抵 <input v-model="carry" type="number" style="width: 120px"></label>

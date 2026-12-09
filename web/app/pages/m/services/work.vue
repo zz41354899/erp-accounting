@@ -46,7 +46,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
 <template>
   <div>
-    <h1>工時與請款</h1>
+    <PageHeader title="工時與請款" subtitle="登錄工時，依工時開立請款單" icon="clock" />
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="message" class="ok">{{ message }}</p>
 

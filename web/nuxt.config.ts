@@ -6,7 +6,8 @@ export default defineNuxtConfig({
   css: ['~/assets/main.css'],
   app: {
     head: {
-      title: '會計 ERP',
+      title: '衡帳',
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
       htmlAttrs: { lang: 'zh-Hant-TW' },
     },
   },

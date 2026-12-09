@@ -29,7 +29,7 @@ onMounted(load)
 
 <template>
   <div>
-    <h1>商品與庫存</h1>
+    <PageHeader title="商品與庫存" subtitle="移動加權平均成本的商品庫存" icon="package" />
     <div class="card">
       <strong>新增商品</strong>
       <div class="row" style="margin-top: .5rem">

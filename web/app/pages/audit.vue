@@ -14,7 +14,7 @@ onMounted(async () => {
 
 <template>
   <div>
-    <h1>稽核紀錄</h1>
+    <PageHeader title="稽核紀錄" subtitle="每一筆異動都留有紀錄，不能修改也不能刪除" icon="audit" />
     <p class="muted">所有異動都會自動記錄，紀錄本身不能修改或刪除。</p>
     <p v-if="error" class="error">{{ error }}</p>
     <div class="card">

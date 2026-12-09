@@ -53,7 +53,7 @@ onMounted(() => { refreshModules(); load().catch(e => (error.value = e.message))
 
 <template>
   <div>
-    <h1>設定</h1>
+    <PageHeader title="設定" subtitle="公司資料、產業模組、備份還原、分析維度與自訂欄位" icon="settings" />
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="message" class="ok">{{ message }}</p>
     <div class="card">

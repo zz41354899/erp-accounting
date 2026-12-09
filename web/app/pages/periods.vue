@@ -23,7 +23,7 @@ onMounted(load)
 
 <template>
   <div>
-    <h1>期間與關帳</h1>
+    <PageHeader title="期間與關帳" subtitle="月結後帳務完全鎖定，報表數字不會再變動" icon="periods" />
     <p class="muted">關帳後該月份完全鎖定，不能新增、修改或重新開啟，並寫入期末餘額快照。必須依月份順序關帳。</p>
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="message" class="ok">{{ message }}</p>

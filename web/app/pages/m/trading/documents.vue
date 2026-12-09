@@ -63,7 +63,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
 <template>
   <div>
-    <h1>進銷貨</h1>
+    <PageHeader title="進銷貨" subtitle="開立進貨、銷貨與退貨單據，自動過帳與結轉成本" icon="receipt" />
     <div class="card">
       <div class="row">
         <select v-model="f.kind" @change="onKind"><option v-for="(l, k) in kinds" :key="k" :value="k">{{ l }}</option></select>
