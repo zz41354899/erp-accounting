@@ -9,6 +9,8 @@
 //! 模組寫帳時只能透過 [`ModuleContext`] 提供的核心服務（傳票過帳、應收應付），
 //! 不直接寫入傳票資料表；資料庫 trigger 也會擋下任何違反會計規則的寫入。
 
+pub mod vat401;
+
 pub use async_trait::async_trait;
 pub use erp_core;
 pub use erp_core::chart::ChartTemplate;

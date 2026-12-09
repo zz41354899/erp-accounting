@@ -190,8 +190,8 @@ pub async fn add_item(pool: &SqlitePool, item: &NewOpenItem) -> CoreResult<Strin
     };
     let mut tx = pool.begin().await?;
     let (cutoff, clearing) = begin_detail(&mut tx).await?;
-    // 到期日早於基準日的帳款，在系統裡視為基準日到期（帳齡從基準日起算）
-    let due = item.due_date.unwrap_or(cutoff.checked_add_days(Days::new(30)).unwrap()).max(cutoff);
+    // 保留原始到期日：基準日前就已逾期的帳款，帳齡照原到期日計算
+    let due = item.due_date.unwrap_or(cutoff.checked_add_days(Days::new(30)).unwrap());
     let mut desc = String::from(if kind == DocKind::Receivable { "期初應收" } else { "期初應付" });
     if let Some(d) = item.invoice_date {
         desc.push_str(&format!("（原單據日 {d}）"));

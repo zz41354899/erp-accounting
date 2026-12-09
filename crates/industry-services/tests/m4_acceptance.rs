@@ -218,3 +218,26 @@ async fn module_works_through_generic_interface_and_survives_switching() {
     let n: i64 = sqlx::query_scalar("SELECT COUNT(DISTINCT module) FROM module_migrations WHERE module IN ('trading','services')").fetch_one(&ctx.pool).await.unwrap();
     assert_eq!(n, 2);
 }
+
+#[tokio::test]
+async fn service_invoices_and_costs_go_into_401() {
+    use erp_module_api::{IndustryModule, Output};
+    use serde_json::json;
+    let ctx = setup().await;
+    simulate_april(&ctx).await;
+    erp_core::settings::set(&ctx.pool, "company_tax_id", "22099131").await.unwrap();
+    erp_core::settings::set(&ctx.pool, "tax_registration_no", "123456789").await.unwrap();
+    let Output::Json(rep) = ServicesModule.handle(&ctx, "vat.report", json!({"period": "2026-03", "carry_forward": "0"})).await.unwrap() else { panic!() };
+    let s = &rep["summary"];
+    // 兩張請款發票：銷售額 30,750、銷項稅額 1,538；三筆成本進項稅額 600
+    assert_eq!(s["sales_taxable"], y(30_750));
+    assert_eq!(s["output_tax"], y(1_538));
+    assert_eq!(s["purchase_tax_deductible"], y(600));
+    assert_eq!(s["tax_payable"], y(938));
+    assert_eq!(rep["lines"].as_array().unwrap().len(), 5);
+    let Output::File { bytes, .. } = ServicesModule.handle(&ctx, "vat.media", json!({"period": "2026-03"})).await.unwrap() else { panic!() };
+    let text = String::from_utf8(bytes).unwrap();
+    assert_eq!(text.lines().count(), 5);
+    assert!(text.lines().all(|l| l.len() == 81));
+    assert!(text.lines().any(|l| l.starts_with("31") && l.contains("QA10000001")));
+}

@@ -2,6 +2,7 @@
 //! 工程成本（材料、外包、人工、機具、其他；可對下包保留款）、估驗計價（扣業主保留款）、
 //! 保留款收回與支付、完工比例法（成本比例）認列收入、合約資產與合約負債、虧損性合約、完工結案。
 
+pub mod vat;
 pub mod ops;
 pub mod projects;
 pub mod recognize;
@@ -100,6 +101,7 @@ impl IndustryModule for ConstructionModule {
             MenuItem { path: "/m/construction/costs", label: "工程成本", icon: "package" },
             MenuItem { path: "/m/construction/billing", label: "估驗與保留款", icon: "receipt" },
             MenuItem { path: "/m/construction/report", label: "工程損益", icon: "reports" },
+            MenuItem { path: "/m/construction/vat", label: "營業稅 401", icon: "percent" },
         ]
     }
 
@@ -124,6 +126,7 @@ impl IndustryModule for ConstructionModule {
             "recognize" => recognize::recognize(ctx, arg(&input, "project"), date(&input, "date")?).await?.into(),
             "overview" => report::overview(ctx).await?.into(),
             "vat.summary" => report::vat_summary(ctx, need(&input, "period")?).await?.into(),
+            "vat.report" | "vat.media" => erp_module_api::vat401::command(ctx, command, &input, |f, t| vat::lines(ctx, f, t)).await?,
             other => return Err(ModuleError::unknown_command(other)),
         })
     }

@@ -267,5 +267,5 @@ async fn module_registers_chart_and_menu() {
     assert_eq!(name, "已分攤製造費用");
     let mut c = ctx.pool.acquire().await.unwrap();
     assert_eq!(erp_core::chart::role_code(&mut *c, "mfg_wip").await.unwrap(), "1321");
-    assert_eq!(ManufacturingModule.menu().len(), 4);
+    assert_eq!(ManufacturingModule.menu().len(), 5);
 }

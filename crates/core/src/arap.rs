@@ -296,7 +296,8 @@ impl ArAp {
 
 /// 在呼叫端交易內開立應收或應付單並過帳，回傳單號。產業模組（例如賒銷）使用。
 pub async fn create_document_in_tx(tx: &mut Tx<'_>, d: &NewDocument) -> CoreResult<String> {
-    if d.due_date < d.doc_date {
+    // 期初帳款記在開帳基準日，但保留原始到期日（可能早於基準日）
+    if d.due_date < d.doc_date && !d.source.starts_with("opening:") {
         return Err(CoreError::Invalid("到期日不能早於單據日期".into()));
     }
     if d.net.0 <= 0 || d.tax.0 < 0 {

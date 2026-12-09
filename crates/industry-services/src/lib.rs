@@ -4,6 +4,7 @@
 //! 完全沒有修改核心程式碼，用來證明模組介面是通用的。
 //! 專案會自動建立「專案」分析維度，專案成本傳票標上維度，可在核心報表依專案篩選。
 
+pub mod vat;
 pub mod service;
 
 use erp_module_api::{
@@ -60,6 +61,7 @@ impl IndustryModule for ServicesModule {
         vec![
             MenuItem { path: "/m/services/projects", label: "專案與損益", icon: "briefcase" },
             MenuItem { path: "/m/services/work", label: "工時與請款", icon: "clock" },
+            MenuItem { path: "/m/services/vat", label: "營業稅 401", icon: "percent" },
         ]
     }
 
@@ -81,6 +83,7 @@ impl IndustryModule for ServicesModule {
             "invoices.create" => json!({"bill_no": service::bill(ctx, &serde_json::from_value(input)?).await?}).into(),
             "costs" => service::costs(ctx).await?.into(),
             "costs.create" => json!({"entry_id": service::create_cost(ctx, &serde_json::from_value(input)?).await?}).into(),
+            "vat.report" | "vat.media" => erp_module_api::vat401::command(ctx, command, &input, |f, t| vat::lines(ctx, f, t)).await?,
             other => return Err(ModuleError::unknown_command(other)),
         })
     }

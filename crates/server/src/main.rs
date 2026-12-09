@@ -16,7 +16,8 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
         .init();
 
-    let db_path = db_path()?;
+    // 多帳本：資料夾裡的 active-book 指定要開啟哪一本
+    let db_path = erp_core::books::active_path(&db_path()?);
     tracing::info!("資料庫：{}", db_path.display());
     if let Some(saved) = erp_core::backup::apply_pending(&db_path)? {
         println!("已換上新的帳本（或備份），原本的資料庫另存為 {}", saved.display());

@@ -5,6 +5,7 @@
 
 pub mod arap;
 pub mod backup;
+pub mod books;
 pub mod chart;
 pub mod custom_fields;
 pub mod db;

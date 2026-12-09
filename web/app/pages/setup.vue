@@ -191,11 +191,12 @@ const finalize = () => run(async () => {
 // 新帳本
 const showNewBook = ref(false)
 const confirmText = ref('')
+const newBookName = ref('')
 const restarting = ref('')
 async function newBook() {
   error.value = ''
   try {
-    const r = await api<{ message: string }>('/books/new', { method: 'POST', body: { confirm: confirmText.value } })
+    const r = await api<{ message: string }>('/books/new', { method: 'POST', body: { confirm: confirmText.value, company_name: newBookName.value } })
     restarting.value = r.message
   } catch (e) { error.value = (e as Error).message }
 }
@@ -213,8 +214,9 @@ onMounted(() => load().catch(e => (error.value = e.message)))
     <div v-if="restarting" class="ok">{{ restarting }}</div>
     <div v-if="showNewBook && !restarting" class="card newbook">
       <strong>建立全新的空白帳本</strong>
-      <p class="muted">適合從範例帳換成公司的真帳，或替另一家公司開帳。目前的帳本不會刪除，會改名保存在同一個資料夾（可以從「設定 → 還原」換回來）。衡帳會自動重新啟動並開啟新視窗。</p>
+      <p class="muted">適合從範例帳換成公司的真帳，或替另一家公司開帳。目前的帳本原封不動，之後可以從左下角的公司名稱切換回來。衡帳會自動重新啟動並開啟新視窗。</p>
       <div class="row">
+        <input v-model="newBookName" placeholder="新公司名稱" style="width: 200px">
         <input v-model="confirmText" placeholder="請輸入「建立新帳本」確認" style="width: 240px">
         <button class="btn danger" :disabled="confirmText !== '建立新帳本'" @click="newBook">建立新帳本並重新啟動</button>
       </div>
@@ -283,7 +285,7 @@ onMounted(() => load().catch(e => (error.value = e.message)))
         <!-- 5 期初應收應付 -->
         <template v-else-if="step === 5">
           <strong>期初應收應付</strong>
-          <p class="muted">基準日當天還沒收到、還沒付的帳款，每張發票一筆。之後可以在「應收應付」頁正常收付款沖帳，帳齡從到期日起算（已逾期的從基準日起算）。</p>
+          <p class="muted">基準日當天還沒收到、還沒付的帳款，每張發票一筆。之後可以在「應收應付」頁正常收付款沖帳，帳齡照原到期日計算，基準日前已逾期的帳款會直接列在逾期欄。</p>
           <div class="row" style="margin-top: .5rem">
             <select v-model="newItem.kind" :disabled="locked"><option value="receivable">應收</option><option value="payable">應付</option></select>
             <select v-model="newItem.cp" :disabled="locked"><option value="">客戶／廠商</option><option v-for="c in cps" :key="c.code" :value="c.code">{{ c.code }} {{ c.name }}</option></select>

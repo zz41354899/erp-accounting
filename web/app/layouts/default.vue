@@ -16,7 +16,6 @@ const system = [
 ]
 const company = useState('company-name', () => '')
 const { active, refreshModules } = useModules()
-const initial = computed(() => (company.value || '衡').slice(0, 1))
 onMounted(async () => {
   refreshModules()
   try { company.value = (await api<{ name: string }>('/company')).name } catch { /* ignore */ }
@@ -54,13 +53,7 @@ onMounted(async () => {
         </NuxtLink>
       </nav>
 
-      <NuxtLink to="/settings" class="company-card">
-        <div class="avatar">{{ initial }}</div>
-        <div class="company-text">
-          <div class="company-name">{{ company || '尚未設定公司名稱' }}</div>
-          <div class="company-mode"><span class="dot" />本機模式 · 資料只在這台電腦</div>
-        </div>
-      </NuxtLink>
+      <BookSwitcher />
     </aside>
     <main class="content">
       <div class="content-inner"><slot /></div>
@@ -91,16 +84,6 @@ nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .nav-item.active :deep(.app-icon) { color: #a5b4fc; }
 .nav-item.active::before { content: ''; position: absolute; left: -.8rem; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0; background: #818cf8; }
 .group { font-size: .68rem; font-weight: 600; color: #5b6582; padding: 1.1rem .7rem .4rem; letter-spacing: .14em; }
-.company-card {
-  display: flex; gap: .65rem; align-items: center; margin-top: 1rem; padding: .7rem; border-radius: 12px; text-decoration: none;
-  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06);
-}
-.company-card:hover { background: rgba(255, 255, 255, .07); }
-.avatar { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: #1e2440; color: #c7d2fe; font-weight: 600; flex-shrink: 0; }
-.company-text { min-width: 0; }
-.company-name { color: #e2e8f0; font-size: .84rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.company-mode { color: #6b7591; font-size: .7rem; margin-top: .15rem; display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .15); }
 .content { flex: 1; min-width: 0; }
 .content-inner { padding: 2rem 2.5rem 3rem; max-width: 1240px; }
 </style>

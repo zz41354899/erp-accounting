@@ -250,5 +250,5 @@ async fn module_registers_chart_and_commands() {
     let erp_module_api::Output::Json(v) = out else { panic!() };
     assert_eq!(v["project"]["est_cost"], y(600_000));
     assert_eq!(v["categories"].as_array().unwrap().len(), 5);
-    assert_eq!(ConstructionModule.menu().len(), 4);
+    assert_eq!(ConstructionModule.menu().len(), 5);
 }

@@ -94,11 +94,14 @@ async fn opening_balances_and_open_items() {
     assert_eq!(gl(&pool, "3350").await, y(39_000));
     assert_eq!(gl(&pool, opening::CLEARING_CODE).await, 0);
 
-    // 期初應收可以逐張收款沖銷，帳齡從基準日起算
+    // 期初應收保留原到期日，帳齡照原到期日計算；可以逐張收款沖銷
     let open = arap.documents(DocKind::Receivable, true).await.unwrap();
     assert_eq!(open.len(), 2);
     let first = open.iter().find(|x| x.total.0 == y(30_000)).unwrap();
-    assert_eq!(first.due_date.to_string(), "2026-12-31", "已逾期的帳款視為基準日到期");
+    assert_eq!(first.due_date.to_string(), "2026-11-30");
+    // 基準日 2026-12-31：11/30 到期的 30,000 已逾期 31 天，2027-01-31 到期的 12,000 未到期
+    let aging = arap.aging(DocKind::Receivable, d("2026-12-31")).await.unwrap();
+    assert_eq!((aging[0].d31_60.0, aging[0].not_due.0, aging[0].d1_30.0), (y(30_000), y(12_000), 0));
     arap.settle(&NewSettlement { doc_no: first.doc_no.clone(), settle_date: d("2027-01-05"), amount: Money(y(30_000)), cash_account_code: "1103".into() })
         .await
         .unwrap();

@@ -70,7 +70,9 @@ pub fn router(state: AppState) -> Router {
         .route("/api/backup", get(backup))
         .route("/api/restore", post(restore).layer(DefaultBodyLimit::max(1024 * 1024 * 1024)))
         .route("/api/sample/load", post(load_sample))
+        .route("/api/books", get(books))
         .route("/api/books/new", post(new_book))
+        .route("/api/books/switch", post(switch_book))
         .route("/api/opening", get(opening_status))
         .route("/api/opening/cutoff", post(opening_cutoff))
         .route("/api/opening/items", get(opening_items).post(opening_add_item))
@@ -363,21 +365,46 @@ async fn load_sample(State(s): State<AppState>) -> ApiResult<Value> {
 #[derive(Deserialize)]
 struct ConfirmIn {
     confirm: String,
+    #[serde(default)]
+    company_name: String,
 }
 
-/// 建立全新的空白帳本：目前的帳本改名保存，伺服器自動重新啟動並開啟新視窗。
-async fn new_book(State(s): State<AppState>, Json(c): Json<ConfirmIn>) -> ApiResult<Value> {
-    if c.confirm != "建立新帳本" {
-        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "請輸入「建立新帳本」確認".into()));
-    }
-    erp_core::backup::stage_new_book(&s.db_path).await?;
+fn restart_soon(s: &AppState) {
     s.restart.store(true, std::sync::atomic::Ordering::SeqCst);
     let notify = s.shutdown.clone();
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         notify.notify_one();
     });
-    Ok(Json(json!({"message": "已建立新帳本，衡帳正在重新啟動，新視窗會自動開啟。原本的帳本已另存在同一個資料夾。"})))
+}
+
+async fn books(State(s): State<AppState>) -> ApiResult<Vec<erp_core::books::BookInfo>> {
+    Ok(Json(erp_core::books::list(&s.db_path, &s.db_path).await?))
+}
+
+/// 建立全新的空白帳本並切換過去。目前的帳本原封不動，之後可以從帳本清單切換回來。
+async fn new_book(State(s): State<AppState>, Json(c): Json<ConfirmIn>) -> ApiResult<Value> {
+    if c.confirm != "建立新帳本" {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "請輸入「建立新帳本」確認".into()));
+    }
+    let file = erp_core::books::create(&s.db_path, &c.company_name).await?;
+    restart_soon(&s);
+    Ok(Json(json!({"file": file, "message": "已建立新帳本，衡帳正在重新啟動，新視窗會自動開啟。原本的帳本還在，可以從帳本清單切換回去。"})))
+}
+
+#[derive(Deserialize)]
+struct SwitchIn {
+    file: String,
+}
+
+/// 切換到同一資料夾裡的另一本帳，伺服器重新啟動後開啟。
+async fn switch_book(State(s): State<AppState>, Json(b): Json<SwitchIn>) -> ApiResult<Value> {
+    if s.db_path.file_name().map(|f| f.to_string_lossy() == b.file.as_str()).unwrap_or(false) {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "已經是目前的帳本".into()));
+    }
+    erp_core::books::switch_to(&s.db_path, &b.file).await?;
+    restart_soon(&s);
+    Ok(Json(json!({"message": "正在切換帳本，衡帳會重新啟動並開啟新視窗。"})))
 }
 
 async fn opening_status(State(s): State<AppState>) -> ApiResult<erp_core::opening::OpeningStatus> {

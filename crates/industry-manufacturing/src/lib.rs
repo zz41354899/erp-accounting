@@ -1,6 +1,7 @@
 //! 製造業模組：料件（原料、製成品）與物料清單、原料進貨、工單（領料、報工、完工入庫）、
 //! 分批成本與標準成本比較、直接人工與製造費用依工時預定分攤率分攤、銷貨與銷貨成本、盤點、營業稅彙總。
 
+pub mod vat;
 pub mod catalog;
 pub mod ops;
 pub mod orders;
@@ -86,6 +87,7 @@ impl IndustryModule for ManufacturingModule {
             MenuItem { path: "/m/manufacturing/items", label: "料件與 BOM", icon: "package" },
             MenuItem { path: "/m/manufacturing/trade", label: "進貨與銷貨", icon: "receipt" },
             MenuItem { path: "/m/manufacturing/costs", label: "成本分析", icon: "reports" },
+            MenuItem { path: "/m/manufacturing/vat", label: "營業稅 401", icon: "percent" },
         ]
     }
 
@@ -142,6 +144,7 @@ impl IndustryModule for ManufacturingModule {
             }
             "analysis" => report::analysis(ctx, date(&input, "from")?, date(&input, "to")?).await?.into(),
             "vat.summary" => report::vat_summary(ctx, need(&input, "period")?).await?.into(),
+            "vat.report" | "vat.media" => erp_module_api::vat401::command(ctx, command, &input, |f, t| vat::lines(ctx, f, t)).await?,
             other => return Err(ModuleError::unknown_command(other)),
         })
     }
