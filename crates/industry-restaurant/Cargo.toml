@@ -1,0 +1,17 @@
+[package]
+name = "erp-industry-restaurant"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "餐飲業模組：食材、菜單與食譜、日結營收、依食譜扣料、盤點、刷卡與外送撥款"
+
+[dependencies]
+erp-core.workspace = true
+erp-module-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sqlx.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

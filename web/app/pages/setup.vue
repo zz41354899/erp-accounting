@@ -20,16 +20,19 @@ const entered = reactive<Record<string, { debit: string; credit: string }>>({})
 const step = ref(1)
 const error = ref('')
 const message = ref('')
-const isTrading = computed(() => active.value?.info.code === 'trading')
+// 有庫存明細的產業模組（買賣業：商品；餐飲業：食材），共用 products、products.create、opening.stock 指令
+const stockModule = computed(() => (['trading', 'restaurant'].includes(active.value?.info.code ?? '') ? active.value!.info.code : ''))
+const isTrading = computed(() => !!stockModule.value)
+const itemLabel = computed(() => (stockModule.value === 'restaurant' ? '食材' : '商品'))
 const locked = computed(() => !!status.value?.done)
 
 const steps = computed(() => [
   { n: 1, title: '公司與開帳日', sub: '公司資料、產業、基準日', done: !!status.value?.cutoff },
   { n: 2, title: '會計科目', sub: `${accounts.value.filter(a => a.is_postable).length} 個明細科目`, done: true },
   { n: 3, title: '客戶與廠商', sub: `${cps.value.length} 筆`, done: cps.value.length > 0 },
-  ...(isTrading.value ? [{ n: 4, title: '商品', sub: `${products.value.length} 項`, done: products.value.length > 0 }] : []),
+  ...(isTrading.value ? [{ n: 4, title: itemLabel.value, sub: `${products.value.length} 項`, done: products.value.length > 0 }] : []),
   { n: 5, title: '期初應收應付', sub: `${items.value.length} 張未結帳款`, done: items.value.length > 0 },
-  ...(isTrading.value ? [{ n: 6, title: '期初庫存', sub: `${products.value.filter(p => p.stock_qty).length} 項有庫存`, done: products.value.some(p => p.stock_qty) }] : []),
+  ...(isTrading.value ? [{ n: 6, title: `期初${itemLabel.value === '食材' ? '食材' : '庫存'}`, sub: `${products.value.filter(p => p.stock_qty).length} 項有庫存`, done: products.value.some(p => p.stock_qty) }] : []),
   { n: 7, title: '期初餘額與完成', sub: locked.value ? '已完成開帳' : '核對後完成開帳', done: locked.value },
 ])
 
@@ -42,7 +45,7 @@ async function load() {
   Object.assign(company, { name: c.name, tax_id: c.tax_id, tax_registration_no: c.tax_registration_no }); industry.value = c.industry
   if (st.cutoff) cutoff.value = st.cutoff
   await refreshModules()
-  products.value = isTrading.value ? await moduleApi<Product[]>('trading', 'products') : []
+  products.value = isTrading.value ? await moduleApi<Product[]>(stockModule.value, 'products') : []
 }
 async function loadBalances() {
   balances.value = await api<BalanceRow[]>('/opening/balances')
@@ -101,13 +104,13 @@ async function importCp(r: Record<string, string>) {
 
 // 步驟 4：商品
 const productCols: ImportColumn[] = [
-  { key: 'sku', label: '商品編號', required: true, example: 'A001' },
-  { key: 'name', label: '商品名稱', required: true, example: '原子筆' },
+  { key: 'sku', label: '編號', required: true, example: 'A001' },
+  { key: 'name', label: '名稱', required: true, example: '原子筆' },
   { key: 'unit', label: '單位', example: '支' },
   { key: 'price', label: '建議售價（未稅）', example: '25' },
 ]
 async function importProduct(r: Record<string, string>) {
-  await moduleApi('trading', 'products.create', { sku: r.sku, name: r.name, unit: r.unit || '個', sale_price: toMinor(r.price || 0) })
+  await moduleApi(stockModule.value, 'products.create', { sku: r.sku, name: r.name, unit: r.unit || '個', sale_price: toMinor(r.price || 0) })
 }
 
 // 步驟 5：期初應收應付
@@ -143,18 +146,18 @@ const apTotal = computed(() => items.value.filter(i => i.kind === 'payable').red
 
 // 步驟 6：期初庫存
 const stockCols: ImportColumn[] = [
-  { key: 'sku', label: '商品編號', required: true, example: 'A001' },
+  { key: 'sku', label: '編號', required: true, example: 'A001' },
   { key: 'qty', label: '數量', required: true, example: '100' },
   { key: 'cost', label: '單位成本（未稅）', required: true, example: '12.5' },
 ]
 const stockRows = ref<{ sku: string; qty: string; cost: string }[]>([{ sku: '', qty: '', cost: '' }])
 const stockTotal = computed(() => stockRows.value.reduce((s, r) => s + toMinor(r.cost || 0) * (Number(r.qty) || 0), 0))
 async function importStock(r: Record<string, string>) {
-  await moduleApi('trading', 'opening.stock', { lines: [{ sku: r.sku, qty: Number(r.qty), unit_cost: toMinor(r.cost || 0) }] })
+  await moduleApi(stockModule.value, 'opening.stock', { lines: [{ sku: r.sku, qty: Number(r.qty), unit_cost: toMinor(r.cost || 0) }] })
 }
 const saveStock = () => run(async () => {
   const lines = stockRows.value.filter(r => r.sku && r.qty).map(r => ({ sku: r.sku, qty: Number(r.qty), unit_cost: toMinor(r.cost || 0) }))
-  const r = await moduleApi<{ doc_no: string }>('trading', 'opening.stock', { lines })
+  const r = await moduleApi<{ doc_no: string }>(stockModule.value, 'opening.stock', { lines })
   stockRows.value = [{ sku: '', qty: '', cost: '' }]
   return `已建立期初庫存 ${r.doc_no}`
 })
@@ -271,10 +274,10 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
         <!-- 4 商品 -->
         <template v-else-if="step === 4">
-          <strong>商品</strong>
-          <p class="muted">先建立商品，下一步才能輸入期初庫存。</p>
+          <strong>{{ itemLabel }}</strong>
+          <p class="muted">先建立{{ itemLabel }}，下一步才能輸入期初庫存。{{ stockModule === 'restaurant' ? '菜單與食譜可以之後在「菜單與食譜」頁設定。' : '' }}</p>
           <ImportBox :columns="productCols" template="商品範本" :import-row="importProduct" @done="load" />
-          <div class="actions"><NuxtLink to="/m/trading/products" class="btn ghost">查看商品</NuxtLink><button class="btn" @click="step = 5">下一步</button></div>
+          <div class="actions"><NuxtLink :to="stockModule === 'restaurant' ? '/m/restaurant/ingredients' : '/m/trading/products'" class="btn ghost">查看{{ itemLabel }}</NuxtLink><button class="btn" @click="step = 5">下一步</button></div>
         </template>
 
         <!-- 5 期初應收應付 -->
@@ -305,13 +308,13 @@ onMounted(() => load().catch(e => (error.value = e.message)))
 
         <!-- 6 期初庫存 -->
         <template v-else-if="step === 6">
-          <strong>期初庫存</strong>
-          <p class="muted">基準日的盤點數量與單位成本，會成為移動平均成本的起點。期初庫存不開發票、不列入 401。每個商品只能輸入一次。</p>
+          <strong>期初{{ itemLabel === '食材' ? '食材' : '庫存' }}</strong>
+          <p class="muted">基準日的盤點數量與單位成本，會成為移動平均成本的起點。期初庫存不開發票、不列入營業稅申報。每個{{ itemLabel }}只能輸入一次。{{ stockModule === 'restaurant' ? '食材數量可以有小數，例如 2.5 公斤。' : '' }}</p>
           <table style="margin-top: .5rem">
             <thead><tr><th>商品</th><th class="num">數量</th><th class="num">單位成本</th><th class="num">金額</th><th /></tr></thead>
             <tbody>
               <tr v-for="(r, i) in stockRows" :key="i">
-                <td><select v-model="r.sku" style="min-width: 220px" :disabled="locked"><option value="">選擇商品</option><option v-for="p in products.filter(p => !p.stock_qty)" :key="p.sku" :value="p.sku">{{ p.sku }} {{ p.name }}</option></select></td>
+                <td><select v-model="r.sku" style="min-width: 220px" :disabled="locked"><option value="">選擇{{ itemLabel }}</option><option v-for="p in products.filter(p => !p.stock_qty)" :key="p.sku" :value="p.sku">{{ p.sku }} {{ p.name }}</option></select></td>
                 <td class="num"><input v-model="r.qty" type="number" style="width: 100px" :disabled="locked"></td>
                 <td class="num"><input v-model="r.cost" type="number" style="width: 120px" :disabled="locked"></td>
                 <td class="num">{{ formatMoney(toMinor(r.cost || 0) * (Number(r.qty) || 0)) }}</td>
