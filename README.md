@@ -81,6 +81,10 @@ web/                 Nuxt 4 SPA（ssr: false）
 
 ## 建置與執行
 
+最簡單的方式：在 Finder 雙擊專案資料夾裡的 `啟動衡帳.command`。第一次會自動建置網頁介面並編譯（幾分鐘），之後幾秒就啟動。
+
+手動方式：
+
 ```bash
 cd web && pnpm install && pnpm generate && cd ..
 cargo run --release -p erp-server
