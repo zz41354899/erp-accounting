@@ -8,6 +8,7 @@ edition = "2021"
 license = "UNLICENSED" # 授權待定（MIT/Apache-2.0 或 AGPL-3.0）
 
 [workspace.dependencies]
+async-trait = "0.1"
 erp-core = { path = "crates/core" }
 erp-module-api = { path = "crates/module-api" }
 erp-industry-trading = { path = "crates/industry-trading" }

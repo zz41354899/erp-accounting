@@ -3,7 +3,7 @@ name = "erp-industry-trading"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "買賣業模組（M0 範例）"
+description = "買賣業模組：商品、進銷退貨、移動平均庫存、統一發票註記、401 申報"
 
 [dependencies]
 erp-core.workspace = true
@@ -11,3 +11,7 @@ erp-module-api.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
+sqlx.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

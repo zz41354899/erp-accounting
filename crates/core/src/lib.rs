@@ -11,6 +11,7 @@ pub mod db;
 pub mod dimensions;
 pub mod error;
 pub mod journal;
+pub mod modules;
 pub mod money;
 pub mod reports;
 pub mod sample;

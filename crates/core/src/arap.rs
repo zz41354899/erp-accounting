@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};
 
 use crate::journal::{JournalDraft, JournalLineDraft};
-use crate::service::post_in_tx;
+use crate::service::{post_in_tx, Tx};
 use crate::{CoreError, CoreResult, Money};
 
 use crate::chart::role_code;
@@ -103,6 +103,17 @@ pub struct AgingRow {
     pub total: Money,
 }
 
+/// 統一編號檢查碼（財政部 2023 年起適用的 5 倍數規則，相容舊的 10 倍數）。
+pub fn valid_tax_id(id: &str) -> bool {
+    if id.len() != 8 || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let w = [1, 2, 1, 2, 1, 2, 4, 1];
+    let d: Vec<u32> = id.bytes().map(|b| (b - b'0') as u32).collect();
+    let sum: u32 = d.iter().zip(w).map(|(x, w)| { let p = x * w; p / 10 + p % 10 }).sum();
+    sum % 5 == 0 || (d[6] == 7 && (sum + 1) % 5 == 0)
+}
+
 #[derive(Clone)]
 pub struct ArAp {
     pool: SqlitePool,
@@ -123,6 +134,11 @@ impl ArAp {
         if c.code.trim().is_empty() || c.name.trim().is_empty() {
             return Err(CoreError::Invalid("代碼與名稱必填".into()));
         }
+        if let Some(t) = c.tax_id.as_deref().filter(|t| !t.is_empty()) {
+            if !valid_tax_id(t) {
+                return Err(CoreError::Invalid(format!("統一編號 {t} 格式或檢查碼不正確")));
+            }
+        }
         if !matches!(c.kind.as_str(), "customer" | "vendor" | "both") {
             return Err(CoreError::Invalid("類別必須是 customer、vendor 或 both".into()));
         }
@@ -138,83 +154,8 @@ impl ArAp {
 
     /// 開立應收或應付單，並在同一交易內過帳。
     pub async fn create_document(&self, d: &NewDocument) -> CoreResult<DocumentView> {
-        if d.due_date < d.doc_date {
-            return Err(CoreError::Invalid("到期日不能早於單據日期".into()));
-        }
-        if d.net.0 <= 0 || d.tax.0 < 0 {
-            return Err(CoreError::Invalid("未稅金額必須大於零".into()));
-        }
-        let total = d.net + d.tax;
         let mut tx = self.pool.begin().await?;
-
-        let cp_id: i64 = sqlx::query_scalar("SELECT id FROM counterparties WHERE code = ?")
-            .bind(&d.counterparty_code)
-            .fetch_optional(&mut *tx)
-            .await?
-            .ok_or_else(|| CoreError::CounterpartyNotFound(d.counterparty_code.clone()))?;
-        let cp_name: String = sqlx::query_scalar("SELECT name FROM counterparties WHERE id = ?")
-            .bind(cp_id)
-            .fetch_one(&mut *tx)
-            .await?;
-
-        let ym = d.doc_date.format("%Y%m").to_string();
-        let seq: i64 = sqlx::query_scalar("SELECT COUNT(*) + 1 FROM ar_ap_documents WHERE kind = ? AND substr(doc_date, 1, 7) = ?")
-            .bind(d.kind.as_str())
-            .bind(d.doc_date.format("%Y-%m").to_string())
-            .fetch_one(&mut *tx)
-            .await?;
-        let doc_no = format!("{}-{}-{:04}", d.kind.prefix(), ym, seq);
-
-        let ar = role_code(&mut *tx, "ar").await?;
-        let ap = role_code(&mut *tx, "ap").await?;
-        let output_tax = role_code(&mut *tx, "output_tax").await?;
-        let input_tax = role_code(&mut *tx, "input_tax").await?;
-        let l = |code: &str, debit: Money, credit: Money| JournalLineDraft {
-            account_code: code.into(),
-            debit,
-            credit,
-            memo: Some(doc_no.clone()),
-            dimensions: Default::default(),
-        };
-        let mut lines = Vec::new();
-        match d.kind {
-            DocKind::Receivable => {
-                lines.push(l(&ar, total, Money::ZERO));
-                lines.push(l(&d.offset_account_code, Money::ZERO, d.net));
-                if d.tax.0 > 0 {
-                    lines.push(l(&output_tax, Money::ZERO, d.tax));
-                }
-            }
-            DocKind::Payable => {
-                lines.push(l(&d.offset_account_code, d.net, Money::ZERO));
-                if d.tax.0 > 0 {
-                    lines.push(l(&input_tax, d.tax, Money::ZERO));
-                }
-                lines.push(l(&ap, Money::ZERO, total));
-            }
-        }
-        let draft = JournalDraft::new(d.doc_date, format!("{} {}", cp_name, d.description), d.source.clone(), lines);
-        let posted = post_in_tx(&mut tx, &draft).await?;
-
-        sqlx::query(
-            "INSERT INTO ar_ap_documents
-               (doc_no, kind, counterparty_id, doc_date, due_date, description, invoice_no, net, tax, total, entry_id, source)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        )
-        .bind(&doc_no)
-        .bind(d.kind.as_str())
-        .bind(cp_id)
-        .bind(d.doc_date.to_string())
-        .bind(d.due_date.to_string())
-        .bind(&d.description)
-        .bind(d.invoice_no.as_deref().filter(|s| !s.is_empty()))
-        .bind(d.net)
-        .bind(d.tax)
-        .bind(total)
-        .bind(posted.id)
-        .bind(&d.source)
-        .execute(&mut *tx)
-        .await?;
+        let doc_no = create_document_in_tx(&mut tx, d).await?;
         tx.commit().await?;
         self.document(&doc_no).await
     }
@@ -351,6 +292,118 @@ impl ArAp {
         }
         Ok(out)
     }
+}
+
+/// 在呼叫端交易內開立應收或應付單並過帳，回傳單號。產業模組（例如賒銷）使用。
+pub async fn create_document_in_tx(tx: &mut Tx<'_>, d: &NewDocument) -> CoreResult<String> {
+    if d.due_date < d.doc_date {
+        return Err(CoreError::Invalid("到期日不能早於單據日期".into()));
+    }
+    if d.net.0 <= 0 || d.tax.0 < 0 {
+        return Err(CoreError::Invalid("未稅金額必須大於零".into()));
+    }
+        let total = d.net + d.tax;
+        let cp_id: i64 = sqlx::query_scalar("SELECT id FROM counterparties WHERE code = ?")
+            .bind(&d.counterparty_code)
+            .fetch_optional(&mut **tx)
+            .await?
+            .ok_or_else(|| CoreError::CounterpartyNotFound(d.counterparty_code.clone()))?;
+        let cp_name: String = sqlx::query_scalar("SELECT name FROM counterparties WHERE id = ?")
+            .bind(cp_id)
+            .fetch_one(&mut **tx)
+            .await?;
+
+        let ym = d.doc_date.format("%Y%m").to_string();
+        let seq: i64 = sqlx::query_scalar("SELECT COUNT(*) + 1 FROM ar_ap_documents WHERE kind = ? AND substr(doc_date, 1, 7) = ?")
+            .bind(d.kind.as_str())
+            .bind(d.doc_date.format("%Y-%m").to_string())
+            .fetch_one(&mut **tx)
+            .await?;
+        let doc_no = format!("{}-{}-{:04}", d.kind.prefix(), ym, seq);
+
+        let ar = role_code(&mut **tx, "ar").await?;
+        let ap = role_code(&mut **tx, "ap").await?;
+        let output_tax = role_code(&mut **tx, "output_tax").await?;
+        let input_tax = role_code(&mut **tx, "input_tax").await?;
+        let l = |code: &str, debit: Money, credit: Money| JournalLineDraft {
+            account_code: code.into(),
+            debit,
+            credit,
+            memo: Some(doc_no.clone()),
+            dimensions: Default::default(),
+        };
+        let mut lines = Vec::new();
+        match d.kind {
+            DocKind::Receivable => {
+                lines.push(l(&ar, total, Money::ZERO));
+                lines.push(l(&d.offset_account_code, Money::ZERO, d.net));
+                if d.tax.0 > 0 {
+                    lines.push(l(&output_tax, Money::ZERO, d.tax));
+                }
+            }
+            DocKind::Payable => {
+                lines.push(l(&d.offset_account_code, d.net, Money::ZERO));
+                if d.tax.0 > 0 {
+                    lines.push(l(&input_tax, d.tax, Money::ZERO));
+                }
+                lines.push(l(&ap, Money::ZERO, total));
+            }
+        }
+        let draft = JournalDraft::new(d.doc_date, format!("{} {}", cp_name, d.description), d.source.clone(), lines);
+        let posted = post_in_tx(tx, &draft).await?;
+
+        sqlx::query(
+            "INSERT INTO ar_ap_documents
+               (doc_no, kind, counterparty_id, doc_date, due_date, description, invoice_no, net, tax, total, entry_id, source)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(&doc_no)
+        .bind(d.kind.as_str())
+        .bind(cp_id)
+        .bind(d.doc_date.to_string())
+        .bind(d.due_date.to_string())
+        .bind(&d.description)
+        .bind(d.invoice_no.as_deref().filter(|s| !s.is_empty()))
+        .bind(d.net)
+        .bind(d.tax)
+        .bind(total)
+        .bind(posted.id)
+        .bind(&d.source)
+        .execute(&mut **tx)
+        .await?;
+    Ok(doc_no)
+}
+
+/// 以折讓或退回沖減應收應付單（例如銷貨退回）。呼叫端先過帳一張貸記應收（或借記應付）的傳票，
+/// 這裡檢查未沖餘額並記錄沖帳。
+pub async fn credit_note_in_tx(tx: &mut Tx<'_>, doc_no: &str, date: NaiveDate, amount: Money, entry_id: i64) -> CoreResult<()> {
+    let row = sqlx::query(
+        "SELECT d.id, d.kind, d.total, d.doc_date,
+                COALESCE((SELECT SUM(amount) FROM ar_ap_settlements WHERE document_id = d.id), 0) AS settled
+         FROM ar_ap_documents d WHERE d.doc_no = ?",
+    )
+    .bind(doc_no)
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or_else(|| CoreError::DocumentNotFound(doc_no.into()))?;
+    let open = row.get::<i64, _>("total") - row.get::<i64, _>("settled");
+    if amount.0 <= 0 || amount.0 > open {
+        return Err(CoreError::OverSettlement { amount: amount.0, open });
+    }
+    let role = if row.get::<String, _>("kind") == "receivable" { "ar" } else { "ap" };
+    let code = role_code(&mut **tx, role).await?;
+    sqlx::query(
+        "INSERT INTO ar_ap_settlements (document_id, settle_date, amount, account_id, entry_id, kind)
+         SELECT ?, ?, ?, id, ?, 'credit_note' FROM accounts WHERE code = ?",
+    )
+    .bind(row.get::<i64, _>("id"))
+    .bind(date.to_string())
+    .bind(amount)
+    .bind(entry_id)
+    .bind(&code)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
 }
 
 #[cfg(test)]

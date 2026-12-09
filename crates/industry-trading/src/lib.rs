@@ -1,65 +1,78 @@
-//! 買賣業模組。M0 只示範一條過帳規則：含稅現金銷貨。
+//! 買賣業模組：商品、進貨、銷貨、進貨退出、銷貨退回、移動加權平均庫存、
+//! 統一發票註記、營業稅 401 申報資料與媒體檔。
 
-use chrono::NaiveDate;
-use erp_core::Money;
-use erp_module_api::{IndustryModule, JournalDraft, JournalLineDraft, ModuleInfo, PostingRule};
-use serde::Deserialize;
+pub mod documents;
+pub mod products;
+pub mod vat;
+
+use erp_module_api::{
+    arg, async_trait, ChartTemplate, IndustryModule, MenuItem, ModuleContext, ModuleError, ModuleInfo, ModuleMigration, ModuleResult, Output,
+};
+use serde_json::{json, Value};
 
 pub struct TradingModule;
 
+static MIGRATIONS: &[ModuleMigration] =
+    &[ModuleMigration { version: 1, description: "商品、進銷單據、庫存異動", sql: include_str!("../migrations/0001_trading.sql") }];
+
+#[async_trait]
 impl IndustryModule for TradingModule {
     fn info(&self) -> ModuleInfo {
-        ModuleInfo { code: "trading", name: "買賣業", version: env!("CARGO_PKG_VERSION") }
-    }
-
-    fn posting_rules(&self) -> Vec<Box<dyn PostingRule>> {
-        vec![Box::new(CashSale)]
-    }
-}
-
-/// 含稅現金銷貨：借 現金，貸 銷貨收入、銷項稅額。
-pub struct CashSale;
-
-#[derive(Deserialize)]
-struct CashSaleDoc {
-    date: NaiveDate,
-    description: String,
-    net: i64,
-    tax: i64,
-}
-
-fn line(code: &str, debit: i64, credit: i64) -> JournalLineDraft {
-    if debit > 0 {
-        JournalLineDraft::debit(code, Money(debit))
-    } else {
-        JournalLineDraft::credit(code, Money(credit))
-    }
-}
-
-impl PostingRule for CashSale {
-    fn code(&self) -> &'static str {
-        "trading:cash_sale"
-    }
-
-    fn to_journal(&self, document: &serde_json::Value) -> Result<JournalDraft, String> {
-        let doc: CashSaleDoc = serde_json::from_value(document.clone()).map_err(|e| e.to_string())?;
-        let mut lines = vec![line("1101", doc.net + doc.tax, 0), line("4101", 0, doc.net)];
-        if doc.tax > 0 {
-            lines.push(line("2204", 0, doc.tax));
+        ModuleInfo {
+            code: "trading",
+            name: "買賣業",
+            description: "批發零售：商品進銷存、移動平均成本、統一發票與 401 申報",
+            version: env!("CARGO_PKG_VERSION"),
         }
-        Ok(JournalDraft::new(doc.date, doc.description, self.code(), lines))
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    fn migrations(&self) -> &'static [ModuleMigration] {
+        MIGRATIONS
+    }
 
-    #[test]
-    fn cash_sale_is_balanced() {
-        let doc = serde_json::json!({"date": "2026-12-09", "description": "門市銷貨", "net": 1000, "tax": 50});
-        let draft = CashSale.to_journal(&doc).unwrap();
-        draft.validate().unwrap();
-        assert_eq!(draft.lines.len(), 3);
+    fn chart(&self) -> Option<ChartTemplate> {
+        // 使用一般商業科目表既有的存貨、銷貨、銷貨成本科目，只確定角色對應。
+        Some(ChartTemplate {
+            code: "trading".into(),
+            name: "買賣業".into(),
+            note: String::new(),
+            accounts: vec![],
+            roles: [("inventory", "1301"), ("cogs", "5101"), ("sales_revenue", "4101"), ("sales_return", "4102")]
+                .into_iter()
+                .map(|(r, c)| (r.to_string(), c.to_string()))
+                .collect(),
+        })
+    }
+
+    fn menu(&self) -> Vec<MenuItem> {
+        vec![
+            MenuItem { path: "/m/trading/documents", label: "進銷貨", icon: "⇄" },
+            MenuItem { path: "/m/trading/products", label: "商品與庫存", icon: "▦" },
+            MenuItem { path: "/m/trading/vat", label: "營業稅 401", icon: "％" },
+        ]
+    }
+
+    async fn handle(&self, ctx: &ModuleContext, command: &str, input: Value) -> ModuleResult<Output> {
+        Ok(match command {
+            "products" => products::list(ctx).await?.into(),
+            "products.create" => json!({"id": products::create(ctx, &serde_json::from_value(input)?).await?}).into(),
+            "stock.moves" => products::moves(ctx, arg(&input, "sku").ok_or_else(|| ModuleError::invalid("缺少 sku"))?).await?.into(),
+            "documents" => documents::list(ctx, arg(&input, "kind"), arg(&input, "from"), arg(&input, "to")).await?.into(),
+            "documents.get" => {
+                let (doc, lines) = documents::get(ctx, arg(&input, "doc_no").ok_or_else(|| ModuleError::invalid("缺少 doc_no"))?).await?;
+                json!({"document": doc, "lines": lines}).into()
+            }
+            "documents.create" => json!({"doc_no": documents::create(ctx, &serde_json::from_value(input)?).await?}).into(),
+            "vat.report" => {
+                let start = arg(&input, "period").ok_or_else(|| ModuleError::invalid("缺少 period"))?;
+                let carry = input.get("carry_forward").and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok())).unwrap_or(0);
+                vat::report(ctx, start, carry).await?.into()
+            }
+            "vat.media" => {
+                let (filename, bytes) = vat::media_file(ctx, arg(&input, "period").ok_or_else(|| ModuleError::invalid("缺少 period"))?).await?;
+                Output::File { filename, content_type: "text/plain; charset=us-ascii", bytes }
+            }
+            other => return Err(ModuleError::unknown_command(other)),
+        })
     }
 }
